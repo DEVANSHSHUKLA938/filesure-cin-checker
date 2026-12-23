@@ -1,26 +1,88 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-canvas: #f7f8f7;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f2f4f7;
+  --border-hairline: #e4e7ec;
+  --border-strong: #d0d5dd;
+
+  --ink-primary: #101828;
+  --ink-secondary: #475467;
+  --ink-muted: #667085;
+
+  --brand-primary: #0f4c5c;
+  --brand-hover: #0b3b48;
+  --brand-soft: #eaf3f5;
+  --brand-border: #b9d8e0;
+
+  --valid-bg: #ecfdf3;
+  --valid-border: #abefc6;
+  --valid-text: #067647;
+
+  --invalid-bg: #fef3f2;
+  --invalid-border: #fecdca;
+  --invalid-text: #b42318;
+
+  --warn-bg: #fffaeb;
+  --warn-border: #fedf89;
+  --warn-text: #b54708;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(
+    --font-jakarta,
+    var(--font-plus-jakarta, var(--font-plus-jakarta-sans, "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif))
+  );
+  --font-mono: var(
+    --font-jetbrains,
+    var(--font-jetbrains-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, monospace)
+  );
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle institutional ledger dot-grid canvas */
+.bg-ledger-canvas {
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(rgba(15, 76, 92, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Subtle architectural grid for the deep-teal fintech header */
+.bg-header-grid {
+  background-color: #0b2b36;
+  background-image:
+    radial-gradient(circle at 18% 0%, rgba(45, 212, 191, 0.16), transparent 45%),
+    radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.12), transparent 40%),
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+}
+
+/* Crisp elevated card feel */
+.card-elevated {
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 6px 20px -6px rgba(15, 23, 42, 0.06);
+}
+
+@keyframes slideUpFade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up {
+  animation: slideUpFade 0.22s ease-out both;
 }
