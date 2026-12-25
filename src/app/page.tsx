@@ -6,15 +6,23 @@ import { Header } from "@/components/Header";
 import { BatchInputPanel } from "@/components/BatchInputPanel";
 import { BatchHealthCard } from "@/components/BatchHealthCard";
 import { SummaryStatsBar } from "@/components/SummaryStatsBar";
-import { ResultsView } from "@/components/ResultsView";
+import { ResultsView, type SubFilterKey } from "@/components/ResultsView";
 import { SAMPLE_BATCH_TEXT } from "@/lib/mca/samples";
 import { parseBatchInput, summarizeBatch } from "@/lib/mca/parser";
 import type { FilterKey } from "@/lib/mca/types";
 
+interface HistoryEntry {
+  rawInput: string;
+  label: string;
+}
+
 export default function HomePage() {
   const [rawInput, setRawInput] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
+  const [subFilter, setSubFilter] = useState<SubFilterKey>("none");
   const [searchQuery, setSearchQuery] = useState("");
+  const [undoStack, setUndoStack] = useState<HistoryEntry[]>([]);
+  const [redoStack, setRedoStack] = useState<HistoryEntry[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -76,7 +84,10 @@ export default function HomePage() {
   const handleClear = () => {
     setRawInput("");
     setActiveFilter("all");
+    setSubFilter("none");
     setSearchQuery("");
+    setUndoStack([]);
+    setRedoStack([]);
   };
 
   const handleApplyFix = (
@@ -86,6 +97,9 @@ export default function HomePage() {
   ) => {
     const lines = rawInput.split(/\r?\n/);
     if (lineNumber >= 1 && lineNumber <= lines.length) {
+      const label = `Line #${lineNumber} (${reason})`;
+      setUndoStack((prev) => [...prev.slice(-29), { rawInput, label }]);
+      setRedoStack([]);
       lines[lineNumber - 1] = fixedValue;
       setRawInput(lines.join("\n"));
       showToast(`Line #${lineNumber} auto-fixed (${reason})`);
@@ -107,10 +121,69 @@ export default function HomePage() {
       }
     }
 
+    const count = fixableItems.length;
+    setUndoStack((prev) => [
+      ...prev.slice(-29),
+      { rawInput, label: `Bulk fix (${count})` },
+    ]);
+    setRedoStack([]);
     setRawInput(lines.join("\n"));
     showToast(
-      `Auto-fixed ${fixableItems.length} ${fixableItems.length === 1 ? "identifier" : "identifiers"}`
+      `Auto-fixed ${count} ${count === 1 ? "identifier" : "identifiers"}`
     );
+  };
+
+  const handleUndo = () => {
+    if (undoStack.length === 0) return;
+    const last = undoStack[undoStack.length - 1];
+    setUndoStack((prev) => prev.slice(0, -1));
+    setRedoStack((prev) => [...prev.slice(-29), { rawInput, label: last.label }]);
+    setRawInput(last.rawInput);
+    showToast(`Undid ${last.label}`);
+  };
+
+  const handleRedo = () => {
+    if (redoStack.length === 0) return;
+    const next = redoStack[redoStack.length - 1];
+    setRedoStack((prev) => prev.slice(0, -1));
+    setUndoStack((prev) => [...prev.slice(-29), { rawInput, label: next.label }]);
+    setRawInput(next.rawInput);
+    showToast(`Redid ${next.label}`);
+  };
+
+  const handleCopySummary = () => {
+    const reasonCounts = new Map<string, number>();
+    for (const item of parsedItems) {
+      if (item.isValid) continue;
+      for (const issue of item.issues) {
+        reasonCounts.set(issue.segment, (reasonCounts.get(issue.segment) ?? 0) + 1);
+      }
+    }
+    const topReasons = Array.from(reasonCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([seg, count]) => `${seg} (${count})`)
+      .join(", ");
+
+    const healthPct =
+      summary.total > 0 ? Math.round((summary.valid / summary.total) * 100) : 0;
+
+    const snapshot = [
+      `FileSure MCA21 Audit Snapshot`,
+      `Health: ${healthPct}% (${summary.valid}/${summary.total} valid)`,
+      `Companies: ${summary.companies} | LLPs: ${summary.llps} | Issues: ${summary.invalid} | Fixable: ${summary.fixable} | Duplicates: ${summary.duplicates}`,
+      topReasons ? `Top Issues: ${topReasons}` : `Top Issues: None`,
+    ].join("\n");
+
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(snapshot);
+    }
+    showToast("Audit summary copied to clipboard");
+  };
+
+  const handleInspectDuplicates = () => {
+    setActiveFilter("all");
+    setSubFilter("duplicates");
   };
 
   const handleExportCsv = () => {
@@ -183,6 +256,8 @@ export default function HomePage() {
               onChange={setRawInput}
               onLoadSample={() => {
                 setRawInput(SAMPLE_BATCH_TEXT);
+                setUndoStack([]);
+                setRedoStack([]);
                 showToast("Loaded 11 sample CINs & LLPINs");
               }}
               onClear={handleClear}
@@ -200,6 +275,7 @@ export default function HomePage() {
               items={parsedItems}
               onQuickAdd={handleQuickAdd}
               onFixAll={handleFixAll}
+              onInspectDuplicates={handleInspectDuplicates}
             />
           </div>
         </div>
@@ -208,7 +284,10 @@ export default function HomePage() {
         <SummaryStatsBar
           summary={summary}
           activeFilter={activeFilter}
-          onFilterChange={setActiveFilter}
+          onFilterChange={(next) => {
+            setSubFilter("none");
+            setActiveFilter(next);
+          }}
         />
 
         {/* Responsive Ledger Table (Desktop) & Stacked Cards (Mobile) */}
@@ -220,10 +299,18 @@ export default function HomePage() {
           activeFilter={activeFilter}
           onResetFilters={() => {
             setActiveFilter("all");
+            setSubFilter("none");
             setSearchQuery("");
           }}
           onExportCsv={handleExportCsv}
           onApplyFix={handleApplyFix}
+          canUndo={undoStack.length > 0}
+          canRedo={redoStack.length > 0}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
+          onCopySummary={handleCopySummary}
+          subFilter={subFilter}
+          onSubFilterChange={setSubFilter}
         />
       </main>
 

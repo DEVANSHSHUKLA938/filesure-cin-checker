@@ -1,23 +1,31 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import {
   AlertTriangle,
+  ArrowRight,
   Building2,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Copy,
   Download,
   Factory,
+  Layers,
   MapPin,
+  Redo2,
   RotateCcw,
   Search,
+  Undo2,
   Wand2,
   XCircle,
 } from "lucide-react";
 import type { FilterKey, ParsedIdentifier } from "@/lib/mca/types";
 import { CinSegmentBadge } from "./CinSegmentBadge";
+
+export type SubFilterKey = "none" | "fixable" | "duplicates";
 
 interface ResultsViewProps {
   items: ParsedIdentifier[];
@@ -28,6 +36,64 @@ interface ResultsViewProps {
   onResetFilters: () => void;
   onExportCsv: () => void;
   onApplyFix: (lineNumber: number, fixedValue: string, reason: string) => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  onCopySummary?: () => void;
+  subFilter?: SubFilterKey;
+  onSubFilterChange?: (next: SubFilterKey) => void;
+}
+
+function CharacterDiffPreview({
+  before,
+  after,
+  reason,
+}: {
+  before: string;
+  after: string;
+  reason: string;
+}) {
+  const maxLen = Math.max(before.length, after.length);
+  const chars = Array.from({ length: maxLen }, (_, idx) => {
+    const prevChar = before[idx] ?? "";
+    const nextChar = after[idx] ?? "";
+    return {
+      idx,
+      prevChar,
+      nextChar,
+      changed: prevChar !== nextChar,
+    };
+  });
+
+  return (
+    <div className="mt-2 rounded-md border border-[var(--brand-border)] bg-[var(--bg-canvas)] px-2.5 py-2 text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+        <span>Before → After Diff</span>
+        <span className="font-mono text-[var(--brand-primary)]">{reason}</span>
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+        <span className="rounded bg-[var(--invalid-bg)] px-1.5 py-0.5 text-[var(--invalid-text)] line-through">
+          {before}
+        </span>
+        <ArrowRight className="h-3 w-3 shrink-0 text-[var(--ink-muted)]" />
+        <span className="rounded bg-[var(--valid-bg)] px-1.5 py-0.5 font-semibold text-[var(--valid-text)]">
+          {chars.map((c) =>
+            c.changed ? (
+              <mark
+                key={c.idx}
+                className="rounded bg-emerald-200/90 px-0.5 text-emerald-950"
+              >
+                {c.nextChar}
+              </mark>
+            ) : (
+              <span key={c.idx}>{c.nextChar}</span>
+            )
+          )}
+        </span>
+      </div>
+    </div>
+  );
 }
 
 function ExpandedBreakdown({ item }: { item: ParsedIdentifier }) {
@@ -202,11 +268,72 @@ export function ResultsView({
   onResetFilters,
   onExportCsv,
   onApplyFix,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
+  onCopySummary,
+  subFilter: controlledSubFilter,
+  onSubFilterChange,
 }: ResultsViewProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [internalSubFilter, setInternalSubFilter] =
+    useState<SubFilterKey>("none");
+  const [copiedSummary, setCopiedSummary] = useState(false);
+
+  const subFilter = controlledSubFilter ?? internalSubFilter;
+  const updateSubFilter = (next: SubFilterKey) => {
+    if (onSubFilterChange) {
+      onSubFilterChange(next);
+    } else {
+      setInternalSubFilter(next);
+    }
+  };
+
+  const fixableCount = useMemo(
+    () => items.filter((item) => Boolean(item.suggestedFix)).length,
+    [items]
+  );
+
+  const duplicateCount = useMemo(
+    () => items.filter((item) => item.isDuplicate).length,
+    [items]
+  );
+
+  const displayedItems = useMemo(() => {
+    if (subFilter === "fixable") {
+      return items.filter((item) => Boolean(item.suggestedFix));
+    }
+    if (subFilter === "duplicates") {
+      return items.filter((item) => item.isDuplicate);
+    }
+    return items;
+  }, [items, subFilter]);
 
   const toggleExpand = (id: string) => {
     setExpandedId((prev) => (prev === id ? null : id));
+  };
+
+  const handleCopySummaryClick = () => {
+    if (onCopySummary) {
+      onCopySummary();
+    } else if (typeof navigator !== "undefined" && navigator.clipboard) {
+      const valid = items.filter((i) => i.isValid).length;
+      const invalid = items.length - valid;
+      const dupes = items.filter((i) => i.isDuplicate).length;
+      const snapshot = [
+        `FileSure MCA21 Audit Snapshot`,
+        `Total: ${totalCount} | Valid: ${valid} | Invalid: ${invalid} | Duplicates: ${dupes}`,
+      ].join("\n");
+      void navigator.clipboard.writeText(snapshot);
+    }
+    setCopiedSummary(true);
+    window.setTimeout(() => setCopiedSummary(false), 1800);
+  };
+
+  const handleResetAll = () => {
+    updateSubFilter("none");
+    onResetFilters();
   };
 
   if (totalCount === 0) {
@@ -228,58 +355,148 @@ export function ResultsView({
     );
   }
 
+  const hasActiveFilters =
+    activeFilter !== "all" ||
+    subFilter !== "none" ||
+    searchQuery.trim().length > 0;
+
   return (
     <section
       aria-label="Decoded results"
       className="card-elevated mt-4 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
     >
-      {/* Toolbar: Search + Count + CSV Export */}
-      <div className="flex flex-col gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 sm:max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search by CIN, state, sector, year, or error..."
-            className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] py-2 pl-9 pr-3 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/15"
-          />
-        </div>
+      {/* Toolbar: Search + Quick Pills + Undo/Redo + Copy Summary + CSV Export */}
+      <div className="flex flex-col gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative flex-1 sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Search by CIN, state, sector, year, or error..."
+              className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] py-2 pl-9 pr-3 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/15"
+            />
+          </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-          <span className="text-xs text-[var(--ink-secondary)] tabular-nums">
-            Showing{" "}
-            <strong className="text-[var(--ink-primary)]">
-              {items.length}
-            </strong>{" "}
-            of {totalCount}
-          </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+            <span className="text-xs text-[var(--ink-secondary)] tabular-nums">
+              Showing{" "}
+              <strong className="text-[var(--ink-primary)]">
+                {displayedItems.length}
+              </strong>{" "}
+              of {totalCount}
+            </span>
 
-          {(activeFilter !== "all" || searchQuery.trim().length > 0) && (
+            {(onUndo || onRedo) && (
+              <div className="inline-flex items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5">
+                <button
+                  type="button"
+                  onClick={onUndo}
+                  disabled={!canUndo}
+                  title="Undo last auto-fix"
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                >
+                  <Undo2 className="h-3.5 w-3.5" />
+                  <span>Undo</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onRedo}
+                  disabled={!canRedo}
+                  title="Redo auto-fix"
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                >
+                  <Redo2 className="h-3.5 w-3.5" />
+                  <span>Redo</span>
+                </button>
+              </div>
+            )}
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleResetAll}
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset</span>
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={onResetFilters}
-              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] cursor-pointer"
+              onClick={handleCopySummaryClick}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] cursor-pointer"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset</span>
+              {copiedSummary ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-[var(--valid-text)]" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Copy Summary</span>
+                </>
+              )}
             </button>
-          )}
 
-          <button
-            type="button"
-            onClick={onExportCsv}
-            disabled={items.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-hover)] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Export CSV</span>
-          </button>
+            <button
+              type="button"
+              onClick={onExportCsv}
+              disabled={displayedItems.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-hover)] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Export CSV</span>
+            </button>
+          </div>
         </div>
+
+        {/* Sub-filter Chips: Auto-Fixable & Duplicates */}
+        {(fixableCount > 0 || duplicateCount > 0 || subFilter !== "none") && (
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <span className="text-[11px] font-medium text-[var(--ink-muted)]">
+              Quick focus:
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                updateSubFilter(subFilter === "fixable" ? "none" : "fixable")
+              }
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                subFilter === "fixable"
+                  ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
+                  : "border-[var(--brand-border)] bg-[var(--brand-soft)] text-[var(--brand-primary)] hover:bg-[#DCECEF]"
+              }`}
+            >
+              <Wand2 className="h-3 w-3" />
+              <span>Auto-Fixable ({fixableCount})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                updateSubFilter(
+                  subFilter === "duplicates" ? "none" : "duplicates"
+                )
+              }
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                subFilter === "duplicates"
+                  ? "border-amber-700 bg-amber-700 text-white"
+                  : "border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-text)] hover:brightness-95"
+              }`}
+            >
+              <Layers className="h-3 w-3" />
+              <span>Duplicates ({duplicateCount})</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Empty Search / Filter Match */}
-      {items.length === 0 ? (
+      {displayedItems.length === 0 ? (
         <div className="px-6 py-10 text-center">
           <p className="text-sm font-medium text-[var(--ink-primary)]">
             No matching rows found
@@ -290,7 +507,7 @@ export function ResultsView({
           </p>
           <button
             type="button"
-            onClick={onResetFilters}
+            onClick={handleResetAll}
             className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--brand-border)] bg-[var(--brand-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-primary)] hover:bg-[#DCECEF] cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -315,7 +532,7 @@ export function ResultsView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-hairline)]">
-                {items.map((item) => {
+                {displayedItems.map((item) => {
                   const isExpanded = expandedId === item.id;
 
                   return (
@@ -346,6 +563,12 @@ export function ResultsView({
                           onClick={(e) => e.stopPropagation()}
                         >
                           <CinSegmentBadge item={item} />
+                          {item.isDuplicate && item.duplicateOfLine !== null && (
+                            <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--warn-text)]">
+                              <Layers className="h-2.5 w-2.5" />
+                              Duplicate of #{item.duplicateOfLine}
+                            </span>
+                          )}
                         </td>
 
                         <td className="max-w-xs px-4 py-3.5">
@@ -375,23 +598,30 @@ export function ResultsView({
                               </ul>
 
                               {item.suggestedFix && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onApplyFix(
-                                      item.lineNumber,
-                                      item.suggestedFix!.value,
-                                      item.suggestedFix!.reason
-                                    );
-                                  }}
-                                  className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-[var(--brand-border)] bg-[var(--brand-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--brand-primary)] transition-colors hover:bg-[#0F4C5C] hover:text-white cursor-pointer"
-                                >
-                                  <Wand2 className="h-3 w-3" />
-                                  <span>
-                                    Auto-fix ({item.suggestedFix.reason})
-                                  </span>
-                                </button>
+                                <>
+                                  <CharacterDiffPreview
+                                    before={item.normalized}
+                                    after={item.suggestedFix.value}
+                                    reason={item.suggestedFix.reason}
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onApplyFix(
+                                        item.lineNumber,
+                                        item.suggestedFix!.value,
+                                        item.suggestedFix!.reason
+                                      );
+                                    }}
+                                    className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-[var(--brand-border)] bg-[var(--brand-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--brand-primary)] transition-colors hover:bg-[#0F4C5C] hover:text-white cursor-pointer"
+                                  >
+                                    <Wand2 className="h-3 w-3" />
+                                    <span>
+                                      Auto-fix ({item.suggestedFix.reason})
+                                    </span>
+                                  </button>
+                                </>
                               )}
                             </div>
                           )}
@@ -472,7 +702,7 @@ export function ResultsView({
 
           {/* MOBILE STACKED CARDS (below md — zero horizontal overflow) */}
           <div className="divide-y divide-[var(--border-hairline)] md:hidden">
-            {items.map((item) => {
+            {displayedItems.map((item) => {
               const isExpanded = expandedId === item.id;
 
               return (
@@ -484,10 +714,18 @@ export function ResultsView({
                       : "bg-[var(--invalid-bg)]/25"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-medium text-[var(--ink-muted)] tabular-nums">
-                      Line #{item.lineNumber}
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] font-medium text-[var(--ink-muted)] tabular-nums">
+                        Line #{item.lineNumber}
+                      </span>
+                      {item.isDuplicate && item.duplicateOfLine !== null && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--warn-text)]">
+                          <Layers className="h-2.5 w-2.5" />
+                          Duplicate of #{item.duplicateOfLine}
+                        </span>
+                      )}
+                    </div>
                     {item.isValid ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-[var(--valid-border)] bg-[var(--valid-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--valid-text)]">
                         <CheckCircle2 className="h-3 w-3" />
@@ -514,20 +752,27 @@ export function ResultsView({
                       </ul>
 
                       {item.suggestedFix && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onApplyFix(
-                              item.lineNumber,
-                              item.suggestedFix!.value,
-                              item.suggestedFix!.reason
-                            )
-                          }
-                          className="mt-2.5 inline-flex items-center gap-1.5 rounded-md border border-[var(--brand-border)] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
-                        >
-                          <Wand2 className="h-3.5 w-3.5" />
-                          <span>Auto-fix ({item.suggestedFix.reason})</span>
-                        </button>
+                        <>
+                          <CharacterDiffPreview
+                            before={item.normalized}
+                            after={item.suggestedFix.value}
+                            reason={item.suggestedFix.reason}
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onApplyFix(
+                                item.lineNumber,
+                                item.suggestedFix!.value,
+                                item.suggestedFix!.reason
+                              )
+                            }
+                            className="mt-2.5 inline-flex items-center gap-1.5 rounded-md border border-[var(--brand-border)] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                          >
+                            <Wand2 className="h-3.5 w-3.5" />
+                            <span>Auto-fix ({item.suggestedFix.reason})</span>
+                          </button>
+                        </>
                       )}
                     </div>
                   )}

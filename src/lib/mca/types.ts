@@ -29,6 +29,7 @@ export interface DiagnosticIssue {
 export interface SuggestedFix {
   value: string;
   reason: string;
+  confidence?: number;
 }
 
 export interface ParsedIdentifier {

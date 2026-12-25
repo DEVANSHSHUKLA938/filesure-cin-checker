@@ -46,11 +46,23 @@ const QUICK_PRESETS: QuickPreset[] = [
   },
 ];
 
+const SEGMENT_LABELS: Record<string, string> = {
+  length: "Identifier length",
+  format: "Format & symbols",
+  listing: "Listing code",
+  nic: "NIC code",
+  state: "ROC state code",
+  year: "Incorporation year",
+  companyType: "Company type",
+  registration: "Registration serial",
+};
+
 interface BatchHealthCardProps {
   summary: BatchSummary;
   items: ParsedIdentifier[];
   onQuickAdd: (identifier: string) => void;
   onFixAll: () => void;
+  onInspectDuplicates?: () => void;
 }
 
 export function BatchHealthCard({
@@ -58,6 +70,7 @@ export function BatchHealthCard({
   items,
   onQuickAdd,
   onFixAll,
+  onInspectDuplicates,
 }: BatchHealthCardProps) {
   const hasData = summary.total > 0;
   const validPercent = hasData
@@ -84,6 +97,20 @@ export function BatchHealthCard({
     for (const item of items) {
       if (item.isValid && item.stateName) {
         counts.set(item.stateName, (counts.get(item.stateName) ?? 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
+  }, [items]);
+
+  const topFailureReasons = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of items) {
+      if (item.isValid) continue;
+      for (const issue of item.issues) {
+        const label = SEGMENT_LABELS[issue.segment] ?? issue.segment;
+        counts.set(label, (counts.get(label) ?? 0) + 1);
       }
     }
     return Array.from(counts.entries())
@@ -245,15 +272,47 @@ export function BatchHealthCard({
             </div>
           )}
 
+          {/* Top Failure Reasons Mini Breakdown */}
+          {topFailureReasons.length > 0 && (
+            <div className="mt-3.5 border-t border-[var(--border-hairline)] pt-3">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                <AlertCircle className="h-3 w-3 text-[var(--invalid-text)]" />
+                <span>Top Failure Reasons</span>
+              </div>
+              <div className="mt-2 space-y-1.5">
+                {topFailureReasons.map(([reason, count]) => (
+                  <div
+                    key={reason}
+                    className="flex items-center justify-between text-xs"
+                  >
+                    <span className="truncate text-[var(--ink-secondary)]">
+                      {reason}
+                    </span>
+                    <span className="ml-2 rounded bg-[var(--invalid-bg)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--invalid-text)] tabular-nums">
+                      {count}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {summary.duplicates > 0 && (
-            <div className="mt-3 flex items-center gap-2 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--warn-text)]">
+            <button
+              type="button"
+              onClick={onInspectDuplicates}
+              disabled={!onInspectDuplicates}
+              className={`mt-3 flex w-full items-center gap-2 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2.5 py-1.5 text-left text-[11px] font-medium text-[var(--warn-text)] ${
+                onInspectDuplicates ? "cursor-pointer hover:brightness-98" : "cursor-default"
+              }`}
+            >
               <Layers className="h-3.5 w-3.5 shrink-0" />
               <span>
                 {summary.duplicates}{" "}
                 {summary.duplicates === 1 ? "duplicate line" : "duplicate lines"}{" "}
                 flagged in table.
               </span>
-            </div>
+            </button>
           )}
         </div>
       )}
