@@ -11,9 +11,15 @@ import { SAMPLE_BATCH_TEXT } from "@/lib/mca/samples";
 import { parseBatchInput, summarizeBatch } from "@/lib/mca/parser";
 import type { FilterKey } from "@/lib/mca/types";
 
+interface AppliedFixMeta {
+  value: string;
+  reason: string;
+}
+
 interface HistoryEntry {
   rawInput: string;
   label: string;
+  appliedFixes: Record<number, AppliedFixMeta>;
 }
 
 export default function HomePage() {
@@ -21,6 +27,9 @@ export default function HomePage() {
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
   const [subFilter, setSubFilter] = useState<SubFilterKey>("none");
   const [searchQuery, setSearchQuery] = useState("");
+  const [appliedFixesByLine, setAppliedFixesByLine] = useState<
+    Record<number, AppliedFixMeta>
+  >({});
   const [undoStack, setUndoStack] = useState<HistoryEntry[]>([]);
   const [redoStack, setRedoStack] = useState<HistoryEntry[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -96,6 +105,7 @@ export default function HomePage() {
     setActiveFilter("all");
     setSubFilter("none");
     setSearchQuery("");
+    setAppliedFixesByLine({});
     setUndoStack([]);
     setRedoStack([]);
   };
@@ -108,10 +118,17 @@ export default function HomePage() {
     const lines = rawInput.split(/\r?\n/);
     if (lineNumber >= 1 && lineNumber <= lines.length) {
       const label = `Line #${lineNumber} (${reason})`;
-      setUndoStack((prev) => [...prev.slice(-29), { rawInput, label }]);
+      setUndoStack((prev) => [
+        ...prev.slice(-29),
+        { rawInput, label, appliedFixes: appliedFixesByLine },
+      ]);
       setRedoStack([]);
       lines[lineNumber - 1] = fixedValue;
       setRawInput(lines.join("\n"));
+      setAppliedFixesByLine((prev) => ({
+        ...prev,
+        [lineNumber]: { value: fixedValue, reason },
+      }));
       showToast(`Line #${lineNumber} auto-fixed (${reason})`);
     }
   };
@@ -121,6 +138,10 @@ export default function HomePage() {
     if (fixableItems.length === 0) return;
 
     const lines = rawInput.split(/\r?\n/);
+    const nextApplied: Record<number, AppliedFixMeta> = {
+      ...appliedFixesByLine,
+    };
+
     for (const item of fixableItems) {
       if (
         item.suggestedFix &&
@@ -128,16 +149,21 @@ export default function HomePage() {
         item.lineNumber <= lines.length
       ) {
         lines[item.lineNumber - 1] = item.suggestedFix.value;
+        nextApplied[item.lineNumber] = {
+          value: item.suggestedFix.value,
+          reason: item.suggestedFix.reason,
+        };
       }
     }
 
     const count = fixableItems.length;
     setUndoStack((prev) => [
       ...prev.slice(-29),
-      { rawInput, label: `Bulk fix (${count})` },
+      { rawInput, label: `Bulk fix (${count})`, appliedFixes: appliedFixesByLine },
     ]);
     setRedoStack([]);
     setRawInput(lines.join("\n"));
+    setAppliedFixesByLine(nextApplied);
     showToast(
       `Auto-fixed ${count} ${count === 1 ? "identifier" : "identifiers"}`
     );
@@ -147,8 +173,12 @@ export default function HomePage() {
     if (undoStack.length === 0) return;
     const last = undoStack[undoStack.length - 1];
     setUndoStack((prev) => prev.slice(0, -1));
-    setRedoStack((prev) => [...prev.slice(-29), { rawInput, label: last.label }]);
+    setRedoStack((prev) => [
+      ...prev.slice(-29),
+      { rawInput, label: last.label, appliedFixes: appliedFixesByLine },
+    ]);
     setRawInput(last.rawInput);
+    setAppliedFixesByLine(last.appliedFixes);
     showToast(`Undid ${last.label}`);
   };
 
@@ -156,8 +186,12 @@ export default function HomePage() {
     if (redoStack.length === 0) return;
     const next = redoStack[redoStack.length - 1];
     setRedoStack((prev) => prev.slice(0, -1));
-    setUndoStack((prev) => [...prev.slice(-29), { rawInput, label: next.label }]);
+    setUndoStack((prev) => [
+      ...prev.slice(-29),
+      { rawInput, label: next.label, appliedFixes: appliedFixesByLine },
+    ]);
     setRawInput(next.rawInput);
+    setAppliedFixesByLine(next.appliedFixes);
     showToast(`Redid ${next.label}`);
   };
 
@@ -239,12 +273,17 @@ export default function HomePage() {
     };
 
     const rows = exportedItems.map((item) => {
-      const hasSuggestedFix = Boolean(item.suggestedFix);
-      const fixApplied = hasSuggestedFix
-        ? item.normalized === item.suggestedFix!.value
-          ? "Yes"
-          : "No"
-        : "";
+      const appliedEntry = appliedFixesByLine[item.lineNumber];
+      const suggestedValue = item.suggestedFix?.value ?? appliedEntry?.value ?? "";
+      const suggestedReason =
+        item.suggestedFix?.reason ?? appliedEntry?.reason ?? "";
+
+      let fixApplied = "";
+      if (appliedEntry) {
+        fixApplied = item.normalized === appliedEntry.value ? "Yes" : "No";
+      } else if (item.suggestedFix) {
+        fixApplied = "No";
+      }
 
       return [
         String(item.lineNumber),
@@ -265,8 +304,8 @@ export default function HomePage() {
         item.isDuplicate && item.duplicateOfLine
           ? `Duplicate of line ${item.duplicateOfLine}`
           : "",
-        item.suggestedFix?.value ?? "",
-        item.suggestedFix?.reason ?? "",
+        suggestedValue,
+        suggestedReason,
         fixApplied,
         item.issues.length > 0
           ? item.issues.map((i) => i.message).join("; ")
@@ -301,6 +340,7 @@ export default function HomePage() {
               onChange={setRawInput}
               onLoadSample={() => {
                 setRawInput(SAMPLE_BATCH_TEXT);
+                setAppliedFixesByLine({});
                 setUndoStack([]);
                 setRedoStack([]);
                 showToast("Loaded 11 sample CINs & LLPINs");
