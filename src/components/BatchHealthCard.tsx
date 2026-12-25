@@ -150,23 +150,11 @@ export function BatchHealthCard({
           </div>
 
           <div className="mt-3.5 flex items-center gap-4">
-            <div
-              className="relative flex h-20 w-20 shrink-0 items-center justify-center"
-              style={{ width: 80, height: 80, minWidth: 80, minHeight: 80 }}
-            >
+            <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
               <svg
-                width={80}
-                height={80}
+                className="h-20 w-20 -rotate-90"
                 viewBox="0 0 80 80"
                 aria-hidden="true"
-                className="block -rotate-90"
-                style={{
-                  width: 80,
-                  height: 80,
-                  minWidth: 80,
-                  minHeight: 80,
-                  maxWidth: "none",
-                }}
               >
                 <circle
                   cx="40"
@@ -192,7 +180,7 @@ export function BatchHealthCard({
                   }}
                 />
               </svg>
-              <span className="pointer-events-none absolute font-mono text-base font-bold text-[var(--ink-primary)] tabular-nums">
+              <span className="absolute font-mono text-base font-bold text-[var(--ink-primary)] tabular-nums">
                 {validPercent}%
               </span>
             </div>
