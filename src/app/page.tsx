@@ -267,10 +267,11 @@ export default function HomePage() {
         <div
           role="status"
           aria-live="polite"
-          className="animate-slide-up fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl border border-teal-400/30 bg-[#0B2B36] px-4 py-2.5 text-xs font-medium text-white shadow-lg"
+          style={{ backgroundColor: "#0b2b36", color: "#ffffff" }}
+          className="animate-slide-up fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-2 rounded-xl border border-teal-400/30 px-4 py-2.5 text-xs font-medium shadow-lg"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-300" />
-          <span>{toastMessage}</span>
+          <span className="truncate">{toastMessage}</span>
         </div>
       )}
     </div>

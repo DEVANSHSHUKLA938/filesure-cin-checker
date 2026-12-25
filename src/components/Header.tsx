@@ -59,7 +59,7 @@ export function Header() {
 
   return (
     <header
-      className="bg-header-grid border-b border-white/10"
+      className="bg-header-grid isolate border-b border-white/10"
       style={{ backgroundColor: "#0b2b36", color: "#ffffff" }}
     >
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-7">
@@ -109,7 +109,7 @@ export function Header() {
               type="button"
               onClick={() => setShowGuide((prev) => !prev)}
               aria-expanded={showGuide}
-              className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold transition-colors hover:border-teal-300/50 hover:bg-white/15"
+              className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold transition-colors hover:border-teal-300/50 hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-teal-300/70"
               style={{ color: "#ffffff" }}
             >
               <Info className="h-3.5 w-3.5" style={{ color: "#5eead4" }} />
@@ -126,7 +126,7 @@ export function Header() {
         {showGuide && (
           <div
             className="animate-slide-up mt-5 rounded-lg border border-white/15 bg-[var(--bg-surface)] p-4 shadow-sm"
-            style={{ color: "#101828" }}
+            style={{ backgroundColor: "#ffffff", color: "#101828" }}
           >
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
@@ -141,7 +141,7 @@ export function Header() {
               {CIN_PARTS.map((part) => (
                 <div
                   key={part.label}
-                  className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5"
+                  className="min-w-0 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span

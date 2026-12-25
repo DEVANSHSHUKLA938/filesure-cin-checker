@@ -69,7 +69,7 @@ export function SummaryStatsBar({
   return (
     <section
       aria-label="Filter results by category"
-      className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5"
+      className="mt-6 grid min-w-0 grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5"
     >
       {cards.map((card) => {
         const Icon = card.icon;
@@ -81,14 +81,15 @@ export function SummaryStatsBar({
             type="button"
             onClick={() => onFilterChange(card.key)}
             aria-pressed={isActive}
-            className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
+            style={isActive ? { backgroundColor: "#eaf3f5" } : undefined}
+            className={`card-elevated flex min-w-0 cursor-pointer flex-col justify-between rounded-xl border p-3.5 text-left transition-all ${
               isActive
-                ? "border-[var(--brand-primary)] bg-[var(--brand-soft)]/60 ring-1 ring-[var(--brand-primary)]"
-                : "border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-canvas)]"
+                ? "border-[var(--brand-primary)] bg-[var(--brand-soft)] ring-1 ring-[var(--brand-primary)]"
+                : "border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:bg-[var(--bg-canvas)]"
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[var(--ink-secondary)]">
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <span className="truncate text-xs font-medium text-[var(--ink-secondary)]">
                 {card.label}
               </span>
               <Icon className={`h-4 w-4 shrink-0 ${card.accent}`} />
