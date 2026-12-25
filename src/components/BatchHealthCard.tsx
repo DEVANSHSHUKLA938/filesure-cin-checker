@@ -99,14 +99,9 @@ export function BatchHealthCard({
     >
       {!hasData ? (
         <div className="min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
-              <Zap className="h-3.5 w-3.5 shrink-0" />
-              <span>Quick-Test Presets</span>
-            </div>
-            <span className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-muted)]">
-              4 samples
-            </span>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
+            <Zap className="h-3.5 w-3.5 shrink-0" />
+            <span>Quick-Test Presets</span>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
             Click any identifier below to test decoding, segment breakdown, and
@@ -119,11 +114,7 @@ export function BatchHealthCard({
                 key={preset.value}
                 type="button"
                 onClick={() => onQuickAdd(preset.value)}
-                className={`group flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg border border-l-[3px] px-3 py-2.5 text-left transition-all hover:-translate-y-0.5 hover:shadow-xs ${
-                  preset.tone === "valid"
-                    ? "border-[var(--border-hairline)] border-l-[var(--brand-primary)] bg-[var(--bg-canvas)]/75 hover:border-[var(--brand-border)] hover:bg-[var(--brand-soft)]/45"
-                    : "border-[var(--warn-border)]/80 border-l-[#D97706] bg-[var(--warn-bg)]/45 hover:border-[var(--warn-border)] hover:bg-[var(--warn-bg)]/75"
-                }`}
+                className="group flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-left transition-all hover:-translate-y-0.5 hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]/50"
               >
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold text-[var(--ink-primary)]">
@@ -137,7 +128,7 @@ export function BatchHealthCard({
                   className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                     preset.tone === "valid"
                       ? "border-[var(--brand-border)] bg-[var(--bg-surface)] text-[var(--brand-primary)]"
-                      : "border-[var(--warn-border)] bg-[var(--bg-surface)] text-[var(--warn-text)]"
+                      : "border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-text)]"
                   }`}
                 >
                   {preset.tag}
@@ -153,12 +144,12 @@ export function BatchHealthCard({
               <ShieldCheck className="h-4 w-4 shrink-0" />
               <span>Batch Health</span>
             </div>
-            <span className="shrink-0 rounded bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--ink-primary)] tabular-nums">
+            <span className="shrink-0 font-mono text-xs font-semibold text-[var(--ink-muted)] tabular-nums">
               {summary.valid}/{summary.total} passed
             </span>
           </div>
 
-          <div className="mt-3.5 flex items-center gap-3.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 p-3">
+          <div className="mt-3.5 flex items-center gap-3.5">
             <div
               className="relative flex h-20 w-20 shrink-0 items-center justify-center"
               style={{ width: 80, height: 80, minWidth: 80, minHeight: 80 }}
@@ -177,7 +168,7 @@ export function BatchHealthCard({
                   cy="40"
                   r={radius}
                   fill="none"
-                  stroke="#E4E7EC"
+                  stroke="#EAECF0"
                   strokeWidth="7"
                 />
                 <circle
@@ -205,7 +196,7 @@ export function BatchHealthCard({
             </div>
 
             <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
-              <div className="min-w-0 rounded-lg border border-[var(--valid-border)] bg-[var(--valid-bg)]/80 p-2.5">
+              <div className="min-w-0 rounded-lg border border-[var(--valid-border)] bg-[var(--valid-bg)]/60 p-2">
                 <div className="flex items-center gap-1 text-[11px] font-medium text-[var(--valid-text)]">
                   <CheckCircle2 className="h-3 w-3 shrink-0" />
                   <span className="truncate">Valid</span>
@@ -215,7 +206,7 @@ export function BatchHealthCard({
                 </p>
               </div>
 
-              <div className="min-w-0 rounded-lg border border-[var(--invalid-border)] bg-[var(--invalid-bg)]/80 p-2.5">
+              <div className="min-w-0 rounded-lg border border-[var(--invalid-border)] bg-[var(--invalid-bg)]/60 p-2">
                 <div className="flex items-center gap-1 text-[11px] font-medium text-[var(--invalid-text)]">
                   <AlertCircle className="h-3 w-3 shrink-0" />
                   <span className="truncate">Issues</span>
@@ -231,7 +222,7 @@ export function BatchHealthCard({
             <button
               type="button"
               onClick={onFixAll}
-              className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-teal-300/40 bg-[#0F4C5C] px-3 py-2 text-xs font-semibold text-white shadow-2xs transition-all hover:bg-[#0B3B48]"
+              className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-teal-300 bg-[#0F4C5C] px-3 py-2 text-xs font-semibold text-white transition-all hover:bg-[#0B3B48]"
             >
               <Wand2 className="h-3.5 w-3.5 shrink-0 text-teal-200" />
               <span className="truncate">
@@ -251,12 +242,12 @@ export function BatchHealthCard({
                 {topStates.map(([state, count]) => (
                   <div
                     key={state}
-                    className="flex items-center justify-between gap-2 rounded-md bg-[var(--bg-canvas)]/70 px-2 py-1 text-xs"
+                    className="flex items-center justify-between gap-2 text-xs"
                   >
                     <span className="truncate text-[var(--ink-secondary)]">
                       {state}
                     </span>
-                    <span className="shrink-0 rounded bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--ink-primary)] ring-1 ring-[var(--border-hairline)] tabular-nums">
+                    <span className="shrink-0 rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--ink-primary)] tabular-nums">
                       {count}
                     </span>
                   </div>
@@ -270,7 +261,7 @@ export function BatchHealthCard({
               type="button"
               onClick={onInspectDuplicates}
               disabled={!onInspectDuplicates}
-              className="mt-3 flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2.5 py-2 text-left text-[11px] font-medium text-[var(--warn-text)] transition-colors hover:opacity-95 disabled:cursor-default"
+              className="mt-3 flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2.5 py-1.5 text-left text-[11px] font-medium text-[var(--warn-text)] transition-colors hover:opacity-95 disabled:cursor-default"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Layers className="h-3.5 w-3.5 shrink-0" />

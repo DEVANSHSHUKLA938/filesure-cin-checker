@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #f5f7f6;
+  --bg-canvas: #f7f8f7;
   --bg-surface: #ffffff;
   --bg-subtle: #f2f4f7;
   --border-hairline: #e4e7ec;
@@ -56,7 +56,7 @@
 /* Subtle institutional ledger dot-grid canvas */
 .bg-ledger-canvas {
   background-color: var(--bg-canvas);
-  background-image: radial-gradient(rgba(15, 76, 92, 0.06) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(15, 76, 92, 0.065) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
@@ -71,9 +71,7 @@
 
 /* Crisp hairline-first elevation */
 .card-elevated {
-  box-shadow:
-    0 1px 2px rgba(16, 24, 40, 0.04),
-    0 8px 24px -18px rgba(11, 43, 54, 0.22);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
 }
 
 @keyframes slideUpFade {
