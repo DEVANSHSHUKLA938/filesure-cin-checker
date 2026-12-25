@@ -184,7 +184,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-ledger-canvas text-[var(--ink-primary)]">
+    <div className="min-h-screen overflow-x-hidden bg-ledger-canvas text-[var(--ink-primary)]">
       <Header />
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
@@ -207,7 +207,7 @@ export default function HomePage() {
         )}
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="lg:col-span-8">
+          <div className="min-w-0 lg:col-span-8">
             <BatchInputPanel
               value={rawInput}
               onChange={setRawInput}
@@ -224,7 +224,7 @@ export default function HomePage() {
             />
           </div>
 
-          <div className="lg:col-span-4">
+          <div className="min-w-0 lg:col-span-4">
             <BatchHealthCard
               summary={summary}
               items={parsedItems}
@@ -235,28 +235,32 @@ export default function HomePage() {
           </div>
         </div>
 
-        <SummaryStatsBar
-          summary={summary}
-          activeFilter={activeFilter}
-          onFilterChange={setActiveFilter}
-        />
+        <div className="min-w-0">
+          <SummaryStatsBar
+            summary={summary}
+            activeFilter={activeFilter}
+            onFilterChange={setActiveFilter}
+          />
+        </div>
 
-        <ResultsView
-          items={visibleItems}
-          totalCount={summary.total}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          activeFilter={activeFilter}
-          onlyFixable={onlyFixable}
-          onlyDuplicates={onlyDuplicates}
-          fixableCount={fixableCount}
-          duplicateCount={duplicateCount}
-          onToggleFixable={() => setOnlyFixable((prev) => !prev)}
-          onToggleDuplicates={() => setOnlyDuplicates((prev) => !prev)}
-          onResetFilters={handleResetFilters}
-          onExportCsv={handleExportCsv}
-          onApplyFix={handleApplyFix}
-        />
+        <div className="min-w-0">
+          <ResultsView
+            items={visibleItems}
+            totalCount={summary.total}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            activeFilter={activeFilter}
+            onlyFixable={onlyFixable}
+            onlyDuplicates={onlyDuplicates}
+            fixableCount={fixableCount}
+            duplicateCount={duplicateCount}
+            onToggleFixable={() => setOnlyFixable((prev) => !prev)}
+            onToggleDuplicates={() => setOnlyDuplicates((prev) => !prev)}
+            onResetFilters={handleResetFilters}
+            onExportCsv={handleExportCsv}
+            onApplyFix={handleApplyFix}
+          />
+        </div>
       </main>
 
       {toastMessage && (
