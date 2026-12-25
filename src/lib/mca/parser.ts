@@ -9,6 +9,8 @@ import {
   getNicSectorLabel,
 } from "./constants";
 import type {
+  AuditCollisionInfo,
+  AuditFixRecord,
   BatchSummary,
   DiagnosticIssue,
   ParsedIdentifier,
@@ -48,6 +50,25 @@ function looksLikeMultipleIds(cleaned: string): boolean {
   }
 
   return false;
+}
+
+function buildAuditTrail(
+  beforeValue: string,
+  suggestedFix: SuggestedFix | null,
+  timestamp: string
+): AuditFixRecord | null {
+  if (!suggestedFix) return null;
+
+  return {
+    ruleId: suggestedFix.ruleId ?? "MCA-DETERMINISTIC-FIX",
+    beforeValue,
+    afterValue: suggestedFix.value,
+    reason: suggestedFix.reason,
+    actor: "system-deterministic",
+    action: "suggested",
+    timestamp,
+    confidence: suggestedFix.confidence,
+  };
 }
 
 function parseLlpin(
@@ -113,6 +134,8 @@ function parseLlpin(
       suggestedFix: null,
       isDuplicate: false,
       duplicateOfLine: null,
+      auditTrail: null,
+      collision: null,
     };
   }
 
@@ -148,6 +171,7 @@ function parseLlpin(
             suggestedFix = {
               value: `${prefix}-${fixedDigits}`,
               reason: `${suffix} → ${fixedDigits}`,
+              ruleId: "LLPIN-OCR-ZERO-FIX",
             };
           }
         }
@@ -184,6 +208,8 @@ function parseLlpin(
     suggestedFix,
     isDuplicate: false,
     duplicateOfLine: null,
+    auditTrail: null,
+    collision: null,
   };
 }
 
@@ -196,12 +222,14 @@ function buildCinSuggestedFix(segments: {
   registrationNumber: string;
 }): SuggestedFix | null {
   const fixReasons: string[] = [];
+  const ruleIds: string[] = [];
 
   // 1. Listing
   let fixListing = segments.listingCode;
   if (fixListing === "1" || fixListing === "I") {
     fixListing = "L";
     fixReasons.push(`${segments.listingCode} → L`);
+    ruleIds.push("CIN-LISTING-OCR-L");
   }
   if (fixListing !== "L" && fixListing !== "U") return null;
 
@@ -210,6 +238,7 @@ function buildCinSuggestedFix(segments: {
   if (!/^\d{5}$/.test(fixNic) && /^[0-9O]{5}$/.test(fixNic)) {
     fixNic = fixNic.replace(/O/g, "0");
     fixReasons.push(`NIC ${segments.nicCode} → ${fixNic}`);
+    ruleIds.push("CIN-NIC-OCR-ZERO");
   }
   if (!/^\d{5}$/.test(fixNic) || fixNic.startsWith("00")) return null;
 
@@ -218,6 +247,7 @@ function buildCinSuggestedFix(segments: {
   if (!MCA_STATE_CODES[fixState] && COMMON_STATE_MISTAKES[fixState]) {
     fixState = COMMON_STATE_MISTAKES[fixState].correctCode;
     fixReasons.push(`${segments.stateCode} → ${fixState}`);
+    ruleIds.push(`CIN-STATE-ALIAS-${segments.stateCode}-${fixState}`);
   }
   if (!MCA_STATE_CODES[fixState]) return null;
 
@@ -226,6 +256,7 @@ function buildCinSuggestedFix(segments: {
   if (!/^\d{4}$/.test(fixYear) && /^[0-9O]{4}$/.test(fixYear)) {
     fixYear = fixYear.replace(/O/g, "0");
     fixReasons.push(`${segments.yearStr} → ${fixYear}`);
+    ruleIds.push("CIN-YEAR-OCR-ZERO");
   }
   if (!/^\d{4}$/.test(fixYear)) return null;
   const yearNum = Number(fixYear);
@@ -236,6 +267,7 @@ function buildCinSuggestedFix(segments: {
   if (!MCA_COMPANY_TYPES[fixType] && AUTO_FIX_COMPANY_TYPES[fixType]) {
     fixType = AUTO_FIX_COMPANY_TYPES[fixType];
     fixReasons.push(`${segments.companyTypeCode} → ${fixType}`);
+    ruleIds.push(`CIN-TYPE-ALIAS-${segments.companyTypeCode}-${fixType}`);
   }
   if (!MCA_COMPANY_TYPES[fixType]) return null;
 
@@ -244,6 +276,7 @@ function buildCinSuggestedFix(segments: {
   if (!/^\d{6}$/.test(fixReg) && /^[0-9O]{6}$/.test(fixReg)) {
     fixReg = fixReg.replace(/O/g, "0");
     fixReasons.push(`Reg ${segments.registrationNumber} → ${fixReg}`);
+    ruleIds.push("CIN-REG-OCR-ZERO");
   }
   if (!/^\d{6}$/.test(fixReg) || fixReg === "000000") return null;
 
@@ -257,6 +290,7 @@ function buildCinSuggestedFix(segments: {
   return {
     value: `${fixListing}${fixNic}${fixState}${fixYear}${fixType}${fixReg}`,
     reason: fixReasons.join(", "),
+    ruleId: ruleIds.join("+"),
   };
 }
 
@@ -312,6 +346,8 @@ function parseCin(
       suggestedFix: null,
       isDuplicate: false,
       duplicateOfLine: null,
+      auditTrail: null,
+      collision: null,
     };
   }
 
@@ -351,6 +387,8 @@ function parseCin(
       suggestedFix: null,
       isDuplicate: false,
       duplicateOfLine: null,
+      auditTrail: null,
+      collision: null,
     };
   }
 
@@ -561,13 +599,20 @@ function parseCin(
     suggestedFix,
     isDuplicate: false,
     duplicateOfLine: null,
+    auditTrail: null,
+    collision: null,
   };
 }
 
-export function parseBatchInput(rawText: string): ParsedIdentifier[] {
+export function parseBatchInput(
+  rawText: string,
+  auditTimestamp = "1970-01-01T00:00:00.000Z"
+): ParsedIdentifier[] {
   const rawLines = rawText.split(/\r?\n/);
   const results: ParsedIdentifier[] = [];
   const seenNormalized = new Map<string, number>();
+  const seenCanonical = new Map<string, number>();
+  // Deterministic default keeps Next.js static prerendering pure; callers can pass an explicit ISO timestamp.
 
   rawLines.forEach((rawLine, idx) => {
     if (rawLine.trim().length === 0) return;
@@ -582,12 +627,36 @@ export function parseBatchInput(rawText: string): ParsedIdentifier[] {
 
     const key = parsed.normalized;
     const firstSeen = seenNormalized.get(key);
+    const canonicalKey = parsed.suggestedFix?.value ?? key;
+    const firstCanonicalSeen = seenCanonical.get(canonicalKey);
+
     if (firstSeen !== undefined) {
       parsed.isDuplicate = true;
       parsed.duplicateOfLine = firstSeen;
     } else {
       seenNormalized.set(key, lineNumber);
     }
+
+    const normalizedCollision =
+      firstSeen === undefined && firstCanonicalSeen !== undefined;
+
+    if (firstCanonicalSeen === undefined) {
+      seenCanonical.set(canonicalKey, lineNumber);
+    }
+
+    const collision: AuditCollisionInfo = {
+      isDuplicate: parsed.isDuplicate,
+      duplicateOfLine: parsed.duplicateOfLine,
+      normalizedCollision,
+      canonicalKey,
+    };
+
+    parsed.collision = collision;
+    parsed.auditTrail = buildAuditTrail(
+      parsed.normalized,
+      parsed.suggestedFix,
+      auditTimestamp
+    );
 
     results.push(parsed);
   });

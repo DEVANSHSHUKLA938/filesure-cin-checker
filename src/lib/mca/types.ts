@@ -4,6 +4,14 @@ export type ListingStatus = "Listed" | "Unlisted" | "Not applicable";
 
 export type FilterKey = "all" | "valid" | "invalid" | "company" | "llp";
 
+export type AuditActor = "system-deterministic" | "user-applied" | "user-reverted";
+
+export type AuditMutationAction =
+  | "suggested"
+  | "applied"
+  | "reverted"
+  | "suppressed";
+
 export interface CinSegments {
   listingCode: string;
   nicCode: string;
@@ -30,6 +38,25 @@ export interface SuggestedFix {
   value: string;
   reason: string;
   confidence?: number;
+  ruleId?: string;
+}
+
+export interface AuditFixRecord {
+  ruleId: string;
+  beforeValue: string;
+  afterValue: string;
+  reason: string;
+  actor: AuditActor;
+  action: AuditMutationAction;
+  timestamp: string;
+  confidence?: number;
+}
+
+export interface AuditCollisionInfo {
+  isDuplicate: boolean;
+  duplicateOfLine: number | null;
+  normalizedCollision: boolean;
+  canonicalKey: string;
 }
 
 export interface ParsedIdentifier {
@@ -56,6 +83,8 @@ export interface ParsedIdentifier {
   suggestedFix: SuggestedFix | null;
   isDuplicate: boolean;
   duplicateOfLine: number | null;
+  auditTrail?: AuditFixRecord | null;
+  collision?: AuditCollisionInfo | null;
 }
 
 export interface BatchSummary {

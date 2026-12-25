@@ -13,6 +13,7 @@ import {
   Copy,
   Download,
   Factory,
+  GitCompareArrows,
   Layers,
   MapPin,
   Redo2,
@@ -92,6 +93,73 @@ function CharacterDiffPreview({
           )}
         </span>
       </div>
+    </div>
+  );
+}
+
+function DuplicateCollisionInspector({
+  item,
+  firstOccurrence,
+}: {
+  item: ParsedIdentifier;
+  firstOccurrence?: ParsedIdentifier;
+}) {
+  const hasDuplicate = item.isDuplicate && item.duplicateOfLine !== null;
+  const hasNormalizedCollision = Boolean(item.collision?.normalizedCollision);
+
+  if (!hasDuplicate && !hasNormalizedCollision) return null;
+
+  const targetLine = hasDuplicate
+    ? item.duplicateOfLine
+    : null;
+  const canonicalKey = item.collision?.canonicalKey ?? item.normalized;
+
+  return (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="mt-2 rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)]/80 px-2.5 py-2 text-[11px] text-[var(--warn-text)]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <span className="inline-flex items-center gap-1 font-semibold">
+          <GitCompareArrows className="h-3 w-3 shrink-0" />
+          {hasDuplicate
+            ? `Exact Duplicate of Line #${targetLine}`
+            : "Normalization Collision"}
+        </span>
+        {hasNormalizedCollision && (
+          <span className="rounded border border-amber-400/70 bg-amber-100/90 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-amber-950">
+            Canonical Collision
+          </span>
+        )}
+      </div>
+
+      <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        <div className="rounded border border-[var(--warn-border)]/70 bg-[var(--bg-surface)]/90 px-2 py-1">
+          <span className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            {targetLine ? `First Seen (Line #${targetLine})` : "Canonical Key"}
+          </span>
+          <span className="mt-0.5 block truncate font-mono text-[11px] font-semibold text-[var(--ink-primary)]">
+            {firstOccurrence ? firstOccurrence.rawInput : canonicalKey}
+          </span>
+        </div>
+
+        <div className="rounded border border-[var(--warn-border)]/70 bg-[var(--bg-surface)]/90 px-2 py-1">
+          <span className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            Current (Line #{item.lineNumber})
+          </span>
+          <span className="mt-0.5 block truncate font-mono text-[11px] font-semibold text-[var(--ink-primary)]">
+            {item.rawInput}
+          </span>
+        </div>
+      </div>
+
+      {hasNormalizedCollision && (
+        <p className="mt-1 text-[10px] leading-snug text-amber-950">
+          Resolves to canonical ID{" "}
+          <span className="font-mono font-semibold">{canonicalKey}</span>, which
+          collides with another row in this batch.
+        </p>
+      )}
     </div>
   );
 }
@@ -290,13 +358,24 @@ export function ResultsView({
     }
   };
 
+  const itemsByLine = useMemo(() => {
+    const map = new Map<number, ParsedIdentifier>();
+    for (const item of items) {
+      map.set(item.lineNumber, item);
+    }
+    return map;
+  }, [items]);
+
   const fixableCount = useMemo(
     () => items.filter((item) => Boolean(item.suggestedFix)).length,
     [items]
   );
 
   const duplicateCount = useMemo(
-    () => items.filter((item) => item.isDuplicate).length,
+    () =>
+      items.filter(
+        (item) => item.isDuplicate || Boolean(item.collision?.normalizedCollision)
+      ).length,
     [items]
   );
 
@@ -305,7 +384,9 @@ export function ResultsView({
       return items.filter((item) => Boolean(item.suggestedFix));
     }
     if (subFilter === "duplicates") {
-      return items.filter((item) => item.isDuplicate);
+      return items.filter(
+        (item) => item.isDuplicate || Boolean(item.collision?.normalizedCollision)
+      );
     }
     return items;
   }, [items, subFilter]);
@@ -534,6 +615,10 @@ export function ResultsView({
               <tbody className="divide-y divide-[var(--border-hairline)]">
                 {displayedItems.map((item) => {
                   const isExpanded = expandedId === item.id;
+                  const firstOccurrence =
+                    item.duplicateOfLine !== null
+                      ? itemsByLine.get(item.duplicateOfLine)
+                      : undefined;
 
                   return (
                     <Fragment key={item.id}>
@@ -578,6 +663,10 @@ export function ResultsView({
                                   <span>{item.notice}</span>
                                 </p>
                               )}
+                              <DuplicateCollisionInspector
+                                item={item}
+                                firstOccurrence={firstOccurrence}
+                              />
                             </div>
                           ) : (
                             <div>
@@ -590,6 +679,11 @@ export function ResultsView({
                                   <li key={idx}>• {issue.message}</li>
                                 ))}
                               </ul>
+
+                              <DuplicateCollisionInspector
+                                item={item}
+                                firstOccurrence={firstOccurrence}
+                              />
 
                               {item.suggestedFix && (
                                 <>
@@ -698,6 +792,10 @@ export function ResultsView({
           <div className="divide-y divide-[var(--border-hairline)] md:hidden">
             {displayedItems.map((item) => {
               const isExpanded = expandedId === item.id;
+              const firstOccurrence =
+                item.duplicateOfLine !== null
+                  ? itemsByLine.get(item.duplicateOfLine)
+                  : undefined;
 
               return (
                 <article
@@ -728,6 +826,11 @@ export function ResultsView({
                   <div className="mt-2.5">
                     <CinSegmentBadge item={item} />
                   </div>
+
+                  <DuplicateCollisionInspector
+                    item={item}
+                    firstOccurrence={firstOccurrence}
+                  />
 
                   {!item.isValid && item.issues.length > 0 && (
                     <div className="mt-2.5 rounded-lg border border-[var(--invalid-border)] bg-[var(--invalid-bg)] p-2.5 text-xs text-[var(--invalid-text)]">

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import {
   AlertTriangle,
   ClipboardList,
+  Loader2,
   Sparkles,
   Trash2,
   Upload,
@@ -18,6 +19,8 @@ interface BatchInputPanelProps {
   nonEmptyLineCount: number;
   hasOversizedLine: boolean;
 }
+
+const IMPORT_CHUNK_SIZE = 2000;
 
 function extractIdentifiersFromText(raw: string, isCsv: boolean): string[] {
   const cleanedRaw = raw.replace(/^\uFEFF/, "");
@@ -61,6 +64,48 @@ function extractIdentifiersFromText(raw: string, isCsv: boolean): string[] {
   return extracted;
 }
 
+async function extractIdentifiersChunked(
+  raw: string,
+  isCsv: boolean,
+  onProgress?: (pct: number) => void
+): Promise<string[]> {
+  const cleanedRaw = raw.replace(/^\uFEFF/, "");
+  const rawLines = cleanedRaw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  if (rawLines.length <= IMPORT_CHUNK_SIZE) {
+    onProgress?.(100);
+    return extractIdentifiersFromText(raw, isCsv);
+  }
+
+  const extracted: string[] = [];
+  const total = rawLines.length;
+
+  for (let start = 0; start < total; start += IMPORT_CHUNK_SIZE) {
+    const chunk = rawLines.slice(start, start + IMPORT_CHUNK_SIZE);
+    const chunkText = chunk.join("\n");
+    const chunkExtracted = extractIdentifiersFromText(
+      chunkText,
+      isCsv && start === 0
+    );
+    extracted.push(...chunkExtracted);
+
+    const pct = Math.min(
+      100,
+      Math.round(((start + chunk.length) / total) * 100)
+    );
+    onProgress?.(pct);
+
+    await new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 0);
+    });
+  }
+
+  return extracted;
+}
+
 export function BatchInputPanel({
   value,
   onChange,
@@ -72,18 +117,29 @@ export function BatchInputPanel({
 }: BatchInputPanelProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [importProgress, setImportProgress] = useState<number | null>(null);
 
   const isHeavyBatch = nonEmptyLineCount > 15000;
   const isLargeBatch = nonEmptyLineCount > 5000 && !isHeavyBatch;
 
   const handleFile = async (file: File) => {
     const isCsv = file.name.toLowerCase().endsWith(".csv");
-    const text = await file.text();
-    const lines = extractIdentifiersFromText(text, isCsv);
+    setImportProgress(0);
 
-    if (lines.length === 0) return;
-    onChange(lines.join("\n"));
-    onFileImported?.(file.name, lines.length);
+    try {
+      const text = await file.text();
+      const lines = await extractIdentifiersChunked(text, isCsv, (pct) => {
+        setImportProgress(pct);
+      });
+
+      if (lines.length === 0) return;
+      onChange(lines.join("\n"));
+      onFileImported?.(file.name, lines.length);
+    } finally {
+      window.setTimeout(() => {
+        setImportProgress(null);
+      }, 350);
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -160,10 +216,20 @@ export function BatchInputPanel({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--bg-canvas)] cursor-pointer"
+            disabled={importProgress !== null}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--bg-canvas)] disabled:opacity-60 cursor-pointer"
           >
-            <Upload className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
-            <span>Upload CSV/TXT</span>
+            {importProgress !== null ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--brand-primary)]" />
+                <span>Importing {importProgress}%</span>
+              </>
+            ) : (
+              <>
+                <Upload className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
+                <span>Upload CSV/TXT</span>
+              </>
+            )}
           </button>
 
           <button
@@ -214,6 +280,12 @@ export function BatchInputPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {importProgress !== null && (
+            <div className="inline-flex items-center gap-1.5 rounded-md border border-[var(--brand-border)] bg-[var(--brand-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--brand-primary)] tabular-nums">
+              <Loader2 className="h-3 w-3 animate-spin" />
+              <span>Chunked import: {importProgress}%</span>
+            </div>
+          )}
           {isHeavyBatch && (
             <div className="inline-flex items-center gap-1.5 rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--warn-text)]">
               <AlertTriangle className="h-3 w-3 shrink-0" />
