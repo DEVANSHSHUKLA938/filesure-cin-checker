@@ -191,7 +191,7 @@ export default function HomePage() {
         {!guardrail.ok && guardrail.error && (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-[var(--invalid-border)] bg-[var(--invalid-bg)] px-4 py-3 text-xs font-medium text-[var(--invalid-text)]"
+            className="card-elevated mb-5 rounded-xl border border-[var(--invalid-border)] bg-[var(--invalid-bg)] px-4 py-3 text-xs font-medium text-[var(--invalid-text)]"
           >
             {guardrail.error}
           </div>
@@ -200,13 +200,13 @@ export default function HomePage() {
         {guardrail.ok && guardrail.warning && (
           <div
             role="status"
-            className="mb-4 rounded-xl border border-[var(--warn-border)] bg-[var(--warn-bg)] px-4 py-3 text-xs font-medium text-[var(--warn-text)]"
+            className="card-elevated mb-5 rounded-xl border border-[var(--warn-border)] bg-[var(--warn-bg)] px-4 py-3 text-xs font-medium text-[var(--warn-text)]"
           >
             {guardrail.warning}
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="min-w-0 lg:col-span-8">
             <BatchInputPanel
               value={rawInput}

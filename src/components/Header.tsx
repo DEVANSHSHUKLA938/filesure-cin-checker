@@ -64,15 +64,15 @@ export function Header() {
     >
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-start gap-3.5">
+          <div className="flex min-w-0 items-start gap-4">
             <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 shadow-xs"
               style={{ color: "#99f6e4" }}
             >
               <FileSearch2 className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <h1
                   className="text-xl font-bold tracking-tight sm:text-2xl"
                   style={{ color: "#ffffff" }}
@@ -80,14 +80,14 @@ export function Header() {
                   CIN &amp; LLPIN Checker
                 </h1>
                 <span
-                  className="inline-flex items-center rounded border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider"
+                  className="inline-flex items-center rounded-md border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider"
                   style={{ color: "#ccfbf1" }}
                 >
                   MCA21 Spec
                 </span>
               </div>
               <p
-                className="mt-1 max-w-xl text-xs leading-relaxed sm:text-sm"
+                className="mt-1.5 max-w-xl text-xs leading-relaxed sm:text-sm"
                 style={{ color: "#cbd5e1" }}
               >
                 Deterministic batch validation, segment diagnostics, and
@@ -96,9 +96,9 @@ export function Header() {
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
             <span
-              className="hidden items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-2 font-mono text-[11px] font-medium md:inline-flex"
+              className="hidden items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 font-mono text-[11px] font-medium md:inline-flex"
               style={{ color: "#e2e8f0" }}
             >
               <Lock className="h-3.5 w-3.5" style={{ color: "#5eead4" }} />
@@ -125,7 +125,7 @@ export function Header() {
 
         {showGuide && (
           <div
-            className="animate-slide-up mt-5 rounded-lg border border-white/15 bg-[var(--bg-surface)] p-4 shadow-sm"
+            className="card-elevated animate-slide-up mt-5 rounded-xl border border-white/15 bg-[var(--bg-surface)] p-4 sm:p-5"
             style={{ backgroundColor: "#ffffff", color: "#101828" }}
           >
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -137,11 +137,11 @@ export function Header() {
               </p>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
               {CIN_PARTS.map((part) => (
                 <div
                   key={part.label}
-                  className="min-w-0 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5"
+                  className="min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span
@@ -163,7 +163,7 @@ export function Header() {
               ))}
             </div>
 
-            <div className="mt-3 flex flex-col gap-1 border-t border-[var(--border-hairline)] pt-3 text-xs text-[var(--ink-secondary)] sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-3.5 flex flex-col gap-1 border-t border-[var(--border-hairline)] pt-3 text-xs text-[var(--ink-secondary)] sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <span className="font-semibold text-[var(--ink-primary)]">
                   LLPIN Format:

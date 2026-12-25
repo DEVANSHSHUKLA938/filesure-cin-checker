@@ -13,6 +13,7 @@ import {
   CopyCheck,
   Download,
   Factory,
+  FileSearch2,
   MapPin,
   Redo2,
   RotateCcw,
@@ -98,7 +99,7 @@ function ExpandedBreakdown({
   return (
     <div className="min-w-0 space-y-3">
       {item.suggestedFix && (
-        <div className="animate-slide-up rounded-lg border border-[var(--brand-border)] bg-[var(--brand-soft)]/55 p-3 text-xs">
+        <div className="animate-slide-up rounded-lg border border-[var(--brand-border)] bg-[var(--brand-soft)]/55 p-3.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
               Auto-Fix Diff Preview
@@ -115,7 +116,7 @@ function ExpandedBreakdown({
               <span>Apply Fix</span>
             </button>
           </div>
-          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="min-w-0 rounded border border-[var(--invalid-border)] bg-[var(--bg-surface)] px-2.5 py-1.5">
               <span className="text-[10px] font-semibold uppercase text-[var(--invalid-text)]">
                 Before
@@ -405,8 +406,11 @@ export function ResultsView({
 
   if (totalCount === 0) {
     return (
-      <section className="card-elevated mt-6 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)]/90 px-6 py-10 text-center">
-        <p className="text-sm font-semibold text-[var(--ink-primary)]">
+      <section className="card-elevated mt-6 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-12 text-center">
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--brand-border)] bg-[var(--brand-soft)] text-[var(--brand-primary)]">
+          <FileSearch2 className="h-5 w-5" />
+        </div>
+        <p className="mt-3.5 text-sm font-semibold tracking-tight text-[var(--ink-primary)]">
           No identifiers decoded yet
         </p>
         <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[var(--ink-secondary)]">
@@ -418,6 +422,17 @@ export function ResultsView({
           </span>
           , or pick one of the quick-test presets.
         </p>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] text-[var(--ink-muted)]">
+          <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 font-mono">
+            21-char CIN
+          </span>
+          <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 font-mono">
+            AAA-1234 LLPIN
+          </span>
+          <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 font-mono">
+            1-click Auto-Fix
+          </span>
+        </div>
       </section>
     );
   }
@@ -433,7 +448,7 @@ export function ResultsView({
       aria-label="Decoded results"
       className="card-elevated mt-4 min-w-0 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
     >
-      <div className="flex flex-col gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 p-4">
+      <div className="flex flex-col gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/75 p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative min-w-0 flex-1 sm:max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
@@ -447,7 +462,7 @@ export function ResultsView({
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:justify-end">
-            <span className="text-xs text-[var(--ink-secondary)] tabular-nums">
+            <span className="rounded-md bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--ink-secondary)] ring-1 ring-[var(--border-hairline)] tabular-nums">
               Showing{" "}
               <strong className="text-[var(--ink-primary)]">
                 {batchStore.order.length}
@@ -503,7 +518,7 @@ export function ResultsView({
               type="button"
               onClick={onExportCsv}
               disabled={batchStore.order.length === 0}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[var(--brand-hover)] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Export CSV</span>
@@ -575,7 +590,7 @@ export function ResultsView({
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[820px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
+                <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/85 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
                   <th className="w-14 px-4 py-3">#</th>
                   <th className="px-4 py-3">Identifier</th>
                   <th className="px-4 py-3">Status &amp; Diagnosis</th>

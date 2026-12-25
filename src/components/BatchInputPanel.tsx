@@ -127,7 +127,7 @@ export function BatchInputPanel({
       }`}
     >
       {isDragging && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center rounded-xl bg-[var(--brand-soft)]/95 backdrop-blur-xs">
+        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--brand-primary)] bg-[var(--brand-soft)]/95 p-6 text-center backdrop-blur-xs">
           <Upload className="h-7 w-7 text-[var(--brand-primary)]" />
           <p className="mt-2 text-sm font-semibold text-[var(--brand-primary)]">
             Drop your .csv or .txt file here
@@ -139,18 +139,18 @@ export function BatchInputPanel({
       )}
 
       <div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <label
               htmlFor="cin-batch-input"
-              className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]"
+              className="flex items-center gap-2 text-sm font-semibold tracking-tight text-[var(--ink-primary)]"
             >
               <ClipboardList className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" />
               <span>Paste CINs or LLPINs (one per line)</span>
             </label>
             <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
               Paste from Excel, type directly, or drop a{" "}
-              <span className="font-medium text-[var(--ink-primary)]">
+              <span className="font-semibold text-[var(--ink-primary)]">
                 .csv / .txt
               </span>{" "}
               file. Quotes and trailing commas are cleaned automatically.
@@ -169,7 +169,7 @@ export function BatchInputPanel({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--bg-canvas)]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] shadow-2xs transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--bg-canvas)]"
             >
               <Upload className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
               <span>Upload CSV/TXT</span>
@@ -196,7 +196,7 @@ export function BatchInputPanel({
           </div>
         </div>
 
-        <div className="mt-3.5">
+        <div className="mt-4">
           <textarea
             id="cin-batch-input"
             value={value}
@@ -205,19 +205,18 @@ export function BatchInputPanel({
             spellCheck={false}
             autoCapitalize="characters"
             placeholder={`L17110MH1973PLC019786\nU62013MH2023PTC411571\nAAA-1234`}
-            className="w-full resize-y rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-3 font-mono text-sm leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 focus:border-[var(--brand-primary)] focus:bg-[var(--bg-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/15"
+            className="w-full resize-y rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)]/80 px-4 py-3 font-mono text-sm leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 transition-colors focus:border-[var(--brand-primary)] focus:bg-[var(--bg-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/15"
           />
         </div>
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-2.5 text-xs text-[var(--ink-muted)]">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-medium text-[var(--ink-secondary)] tabular-nums">
+          <span className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--ink-primary)] tabular-nums">
             {nonEmptyLineCount === 0
-              ? "Waiting for input"
-              : `${nonEmptyLineCount} ${nonEmptyLineCount === 1 ? "line" : "lines"} detected`}
+              ? "0 lines"
+              : `${nonEmptyLineCount} ${nonEmptyLineCount === 1 ? "line" : "lines"}`}
           </span>
-          <span className="hidden text-[var(--border-strong)] sm:inline">|</span>
           <span className="text-[11px]">
             100% browser-side processing — your list never leaves this device.
           </span>
