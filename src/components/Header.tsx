@@ -58,50 +58,32 @@ export function Header() {
   const [showGuide, setShowGuide] = useState(false);
 
   return (
-    <header
-      className="bg-header-grid border-b border-white/10"
-      style={{ backgroundColor: "#0b2b36", color: "#ffffff" }}
-    >
+    <header className="bg-header-grid border-b border-white/10 text-white">
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-start gap-3.5">
-            <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10"
-              style={{ color: "#99f6e4" }}
-            >
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-teal-200">
               <FileSearch2 className="h-5 w-5" />
             </div>
-            <div className="min-w-0">
+            <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1
-                  className="text-xl font-bold tracking-tight sm:text-2xl"
-                  style={{ color: "#ffffff" }}
-                >
+                <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
                   CIN &amp; LLPIN Checker
                 </h1>
-                <span
-                  className="inline-flex items-center rounded border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider"
-                  style={{ color: "#ccfbf1" }}
-                >
+                <span className="inline-flex items-center rounded border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-teal-100">
                   MCA21 Spec
                 </span>
               </div>
-              <p
-                className="mt-1 max-w-xl text-xs leading-relaxed sm:text-sm"
-                style={{ color: "#cbd5e1" }}
-              >
+              <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-300 sm:text-sm">
                 Deterministic batch validation, segment diagnostics, and
                 reversible auto-fix for Indian companies &amp; LLPs.
               </p>
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-            <span
-              className="hidden items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-2 font-mono text-[11px] font-medium md:inline-flex"
-              style={{ color: "#e2e8f0" }}
-            >
-              <Lock className="h-3.5 w-3.5" style={{ color: "#5eead4" }} />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="hidden items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-2 font-mono text-[11px] font-medium text-slate-200 md:inline-flex">
+              <Lock className="h-3.5 w-3.5 text-teal-300" />
               Local-Only
             </span>
 
@@ -109,25 +91,21 @@ export function Header() {
               type="button"
               onClick={() => setShowGuide((prev) => !prev)}
               aria-expanded={showGuide}
-              className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold transition-colors hover:border-teal-300/50 hover:bg-white/15"
-              style={{ color: "#ffffff" }}
+              className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:border-teal-300/50 hover:bg-white/15"
             >
-              <Info className="h-3.5 w-3.5" style={{ color: "#5eead4" }} />
+              <Info className="h-3.5 w-3.5 text-teal-300" />
               <span>CIN &amp; LLPIN spec</span>
               {showGuide ? (
-                <ChevronUp className="h-3.5 w-3.5" style={{ color: "#99f6e4" }} />
+                <ChevronUp className="h-3.5 w-3.5 text-teal-200" />
               ) : (
-                <ChevronDown className="h-3.5 w-3.5" style={{ color: "#99f6e4" }} />
+                <ChevronDown className="h-3.5 w-3.5 text-teal-200" />
               )}
             </button>
           </div>
         </div>
 
         {showGuide && (
-          <div
-            className="animate-slide-up mt-5 rounded-lg border border-white/15 bg-[var(--bg-surface)] p-4 shadow-sm"
-            style={{ color: "#101828" }}
-          >
+          <div className="animate-slide-up mt-5 rounded-lg border border-white/15 bg-[var(--bg-surface)] p-4 text-[var(--ink-primary)] shadow-sm">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
                 21-Character CIN Statutory Structure
