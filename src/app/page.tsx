@@ -75,6 +75,16 @@ export default function HomePage() {
     });
   }, [parsedItems, activeFilter, searchQuery]);
 
+  const exportedItems = useMemo(() => {
+    if (subFilter === "fixable") {
+      return filteredItems.filter((item) => Boolean(item.suggestedFix));
+    }
+    if (subFilter === "duplicates") {
+      return filteredItems.filter((item) => item.isDuplicate);
+    }
+    return filteredItems;
+  }, [filteredItems, subFilter]);
+
   const handleQuickAdd = (identifier: string) => {
     setRawInput((prev) =>
       prev.trim().length === 0 ? identifier : `${prev.trimEnd()}\n${identifier}`
@@ -153,7 +163,7 @@ export default function HomePage() {
 
   const handleCopySummary = () => {
     const reasonCounts = new Map<string, number>();
-    for (const item of parsedItems) {
+    for (const item of exportedItems) {
       if (item.isValid) continue;
       for (const issue of item.issues) {
         reasonCounts.set(issue.segment, (reasonCounts.get(issue.segment) ?? 0) + 1);
@@ -165,20 +175,37 @@ export default function HomePage() {
       .map(([seg, count]) => `${seg} (${count})`)
       .join(", ");
 
+    const scopeLabel =
+      subFilter === "fixable"
+        ? "Auto-Fixable"
+        : subFilter === "duplicates"
+          ? "Duplicates"
+          : activeFilter === "all"
+            ? "All Lines"
+            : activeFilter;
+
+    const totalScope = exportedItems.length;
+    const validScope = exportedItems.filter((i) => i.isValid).length;
+    const invalidScope = totalScope - validScope;
+    const dupesScope = exportedItems.filter((i) => i.isDuplicate).length;
+    const fixableScope = exportedItems.filter((i) => Boolean(i.suggestedFix)).length;
+    const companiesScope = exportedItems.filter((i) => i.entityKind === "Company").length;
+    const llpsScope = exportedItems.filter((i) => i.entityKind === "LLP").length;
+
     const healthPct =
-      summary.total > 0 ? Math.round((summary.valid / summary.total) * 100) : 0;
+      totalScope > 0 ? Math.round((validScope / totalScope) * 100) : 0;
 
     const snapshot = [
-      `FileSure MCA21 Audit Snapshot`,
-      `Health: ${healthPct}% (${summary.valid}/${summary.total} valid)`,
-      `Companies: ${summary.companies} | LLPs: ${summary.llps} | Issues: ${summary.invalid} | Fixable: ${summary.fixable} | Duplicates: ${summary.duplicates}`,
+      `FileSure MCA21 Audit Snapshot (${scopeLabel})`,
+      `Health: ${healthPct}% (${validScope}/${totalScope} valid)`,
+      `Companies: ${companiesScope} | LLPs: ${llpsScope} | Issues: ${invalidScope} | Fixable: ${fixableScope} | Duplicates: ${dupesScope}`,
       topReasons ? `Top Issues: ${topReasons}` : `Top Issues: None`,
     ].join("\n");
 
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       void navigator.clipboard.writeText(snapshot);
     }
-    showToast("Audit summary copied to clipboard");
+    showToast(`Audit summary copied (${scopeLabel})`);
   };
 
   const handleInspectDuplicates = () => {
@@ -200,37 +227,55 @@ export default function HomePage() {
       "Company Type",
       "NIC Sector",
       "Duplicate",
+      "Suggested Fix",
+      "Fix Reason",
+      "Fix Applied",
       "Issues / Notes",
     ];
 
-    const escapeCsv = (val: string) => `"${val.replace(/"/g, '""')}"`;
+    const sanitizeCsvCell = (val: string) => {
+      const neutralized = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
+      return `"${neutralized.replace(/"/g, '""')}"`;
+    };
 
-    const rows = filteredItems.map((item) => [
-      String(item.lineNumber),
-      item.rawInput,
-      item.normalized,
-      item.isValid ? "Valid" : "Invalid",
-      item.entityKind,
-      item.listingStatus,
-      item.stateName ?? (item.entityKind === "LLP" ? "Not in LLPIN" : ""),
-      item.incorporationYear
-        ? String(item.incorporationYear)
-        : item.entityKind === "LLP"
-          ? "Not in LLPIN"
+    const rows = exportedItems.map((item) => {
+      const hasSuggestedFix = Boolean(item.suggestedFix);
+      const fixApplied = hasSuggestedFix
+        ? item.normalized === item.suggestedFix!.value
+          ? "Yes"
+          : "No"
+        : "";
+
+      return [
+        String(item.lineNumber),
+        item.rawInput,
+        item.normalized,
+        item.isValid ? "Valid" : "Invalid",
+        item.entityKind,
+        item.listingStatus,
+        item.stateName ?? (item.entityKind === "LLP" ? "Not in LLPIN" : ""),
+        item.incorporationYear
+          ? String(item.incorporationYear)
+          : item.entityKind === "LLP"
+            ? "Not in LLPIN"
+            : "",
+        item.companyAge !== null ? String(item.companyAge) : "",
+        item.companyTypeLabel ?? "",
+        item.industrySector ?? "",
+        item.isDuplicate && item.duplicateOfLine
+          ? `Duplicate of line ${item.duplicateOfLine}`
           : "",
-      item.companyAge !== null ? String(item.companyAge) : "",
-      item.companyTypeLabel ?? "",
-      item.industrySector ?? "",
-      item.isDuplicate && item.duplicateOfLine
-        ? `Duplicate of line ${item.duplicateOfLine}`
-        : "",
-      item.issues.length > 0
-        ? item.issues.map((i) => i.message).join("; ")
-        : item.notice ?? "",
-    ]);
+        item.suggestedFix?.value ?? "",
+        item.suggestedFix?.reason ?? "",
+        fixApplied,
+        item.issues.length > 0
+          ? item.issues.map((i) => i.message).join("; ")
+          : item.notice ?? "",
+      ];
+    });
 
     const csvContent = [headers, ...rows]
-      .map((row) => row.map(escapeCsv).join(","))
+      .map((row) => row.map(sanitizeCsvCell).join(","))
       .join("\n");
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
@@ -240,7 +285,7 @@ export default function HomePage() {
     link.download = "cin-llpin-decoded.csv";
     link.click();
     URL.revokeObjectURL(url);
-    showToast(`Exported ${filteredItems.length} rows to CSV`);
+    showToast(`Exported ${exportedItems.length} rows to CSV`);
   };
 
   return (

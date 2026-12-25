@@ -20,7 +20,8 @@ interface BatchInputPanelProps {
 }
 
 function extractIdentifiersFromText(raw: string, isCsv: boolean): string[] {
-  const rawLines = raw
+  const cleanedRaw = raw.replace(/^\uFEFF/, "");
+  const rawLines = cleanedRaw
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
@@ -71,6 +72,9 @@ export function BatchInputPanel({
 }: BatchInputPanelProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  const isHeavyBatch = nonEmptyLineCount > 15000;
+  const isLargeBatch = nonEmptyLineCount > 5000 && !isHeavyBatch;
 
   const handleFile = async (file: File) => {
     const isCsv = file.name.toLowerCase().endsWith(".csv");
@@ -209,12 +213,26 @@ export function BatchInputPanel({
           </span>
         </div>
 
-        {hasOversizedLine && (
-          <div className="inline-flex items-center gap-1.5 rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--warn-text)]">
-            <AlertTriangle className="h-3 w-3 shrink-0" />
-            <span>Long line detected — paste one ID per line</span>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {isHeavyBatch && (
+            <div className="inline-flex items-center gap-1.5 rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--warn-text)]">
+              <AlertTriangle className="h-3 w-3 shrink-0" />
+              <span>15k+ line batch — browser parsing may lag</span>
+            </div>
+          )}
+          {isLargeBatch && (
+            <div className="inline-flex items-center gap-1.5 rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--warn-text)]">
+              <AlertTriangle className="h-3 w-3 shrink-0" />
+              <span>Large batch (5k+ lines) — split if slow</span>
+            </div>
+          )}
+          {hasOversizedLine && (
+            <div className="inline-flex items-center gap-1.5 rounded-md border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--warn-text)]">
+              <AlertTriangle className="h-3 w-3 shrink-0" />
+              <span>Long line detected — paste one ID per line</span>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );
