@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Header } from "@/components/Header";
 import { BatchInputPanel } from "@/components/BatchInputPanel";
@@ -9,18 +9,12 @@ import { SummaryStatsBar } from "@/components/SummaryStatsBar";
 import { ResultsView } from "@/components/ResultsView";
 import { SAMPLE_BATCH_TEXT } from "@/lib/mca/samples";
 import { parseBatchInput, summarizeBatch } from "@/lib/mca/parser";
-import {
-  buildSafeCsvContent,
-  validateBatchGuardrails,
-} from "@/lib/mca/csvExport";
 import type { FilterKey } from "@/lib/mca/types";
 
 export default function HomePage() {
   const [rawInput, setRawInput] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [onlyFixable, setOnlyFixable] = useState(false);
-  const [onlyDuplicates, setOnlyDuplicates] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -32,22 +26,7 @@ export default function HomePage() {
     }, 2800);
   };
 
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    };
-  }, []);
-
-  const guardrail = useMemo(
-    () => validateBatchGuardrails(rawInput),
-    [rawInput]
-  );
-
-  const parsedItems = useMemo(() => {
-    if (!guardrail.ok) return [];
-    return parseBatchInput(rawInput);
-  }, [rawInput, guardrail.ok]);
-
+  const parsedItems = useMemo(() => parseBatchInput(rawInput), [rawInput]);
   const summary = useMemo(() => summarizeBatch(parsedItems), [parsedItems]);
 
   const hasOversizedLine = useMemo(
@@ -55,7 +34,7 @@ export default function HomePage() {
     [parsedItems]
   );
 
-  const baseFilteredItems = useMemo(() => {
+  const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
     return parsedItems.filter((item) => {
@@ -88,24 +67,6 @@ export default function HomePage() {
     });
   }, [parsedItems, activeFilter, searchQuery]);
 
-  const visibleItems = useMemo(() => {
-    return baseFilteredItems.filter((item) => {
-      if (onlyFixable && !item.suggestedFix) return false;
-      if (onlyDuplicates && !item.isDuplicate) return false;
-      return true;
-    });
-  }, [baseFilteredItems, onlyFixable, onlyDuplicates]);
-
-  const fixableCount = useMemo(
-    () => baseFilteredItems.filter((item) => Boolean(item.suggestedFix)).length,
-    [baseFilteredItems]
-  );
-
-  const duplicateCount = useMemo(
-    () => baseFilteredItems.filter((item) => item.isDuplicate).length,
-    [baseFilteredItems]
-  );
-
   const handleQuickAdd = (identifier: string) => {
     setRawInput((prev) =>
       prev.trim().length === 0 ? identifier : `${prev.trimEnd()}\n${identifier}`
@@ -116,21 +77,6 @@ export default function HomePage() {
     setRawInput("");
     setActiveFilter("all");
     setSearchQuery("");
-    setOnlyFixable(false);
-    setOnlyDuplicates(false);
-  };
-
-  const handleResetFilters = () => {
-    setActiveFilter("all");
-    setSearchQuery("");
-    setOnlyFixable(false);
-    setOnlyDuplicates(false);
-  };
-
-  const handleInspectDuplicates = () => {
-    setActiveFilter("all");
-    setOnlyFixable(false);
-    setOnlyDuplicates(true);
   };
 
   const handleApplyFix = (
@@ -168,19 +114,60 @@ export default function HomePage() {
   };
 
   const handleExportCsv = () => {
-    if (visibleItems.length === 0) return;
+    const headers = [
+      "Line",
+      "Input",
+      "Normalized",
+      "Status",
+      "Entity",
+      "Listing",
+      "State",
+      "Incorporation Year",
+      "Company Age (Years)",
+      "Company Type",
+      "NIC Sector",
+      "Duplicate",
+      "Issues / Notes",
+    ];
 
-    const csvContent = buildSafeCsvContent(visibleItems);
+    const escapeCsv = (val: string) => `"${val.replace(/"/g, '""')}"`;
+
+    const rows = filteredItems.map((item) => [
+      String(item.lineNumber),
+      item.rawInput,
+      item.normalized,
+      item.isValid ? "Valid" : "Invalid",
+      item.entityKind,
+      item.listingStatus,
+      item.stateName ?? (item.entityKind === "LLP" ? "Not in LLPIN" : ""),
+      item.incorporationYear
+        ? String(item.incorporationYear)
+        : item.entityKind === "LLP"
+          ? "Not in LLPIN"
+          : "",
+      item.companyAge !== null ? String(item.companyAge) : "",
+      item.companyTypeLabel ?? "",
+      item.industrySector ?? "",
+      item.isDuplicate && item.duplicateOfLine
+        ? `Duplicate of line ${item.duplicateOfLine}`
+        : "",
+      item.issues.length > 0
+        ? item.issues.map((i) => i.message).join("; ")
+        : item.notice ?? "",
+    ]);
+
+    const csvContent = [headers, ...rows]
+      .map((row) => row.map(escapeCsv).join(","))
+      .join("\n");
+
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = "cin-llpin-decoded.csv";
-    document.body.appendChild(link);
     link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(`Exported ${visibleItems.length} rows to CSV`);
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${filteredItems.length} rows to CSV`);
   };
 
   return (
@@ -188,24 +175,7 @@ export default function HomePage() {
       <Header />
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        {!guardrail.ok && guardrail.error && (
-          <div
-            role="alert"
-            className="mb-4 rounded-xl border border-[var(--invalid-border)] bg-[var(--invalid-bg)] px-4 py-3 text-xs font-medium text-[var(--invalid-text)]"
-          >
-            {guardrail.error}
-          </div>
-        )}
-
-        {guardrail.ok && guardrail.warning && (
-          <div
-            role="status"
-            className="mb-4 rounded-xl border border-[var(--warn-border)] bg-[var(--warn-bg)] px-4 py-3 text-xs font-medium text-[var(--warn-text)]"
-          >
-            {guardrail.warning}
-          </div>
-        )}
-
+        {/* 65/35 Responsive Top Workspace */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <BatchInputPanel
@@ -230,35 +200,34 @@ export default function HomePage() {
               items={parsedItems}
               onQuickAdd={handleQuickAdd}
               onFixAll={handleFixAll}
-              onInspectDuplicates={handleInspectDuplicates}
             />
           </div>
         </div>
 
+        {/* Clickable KPI Filter Cards */}
         <SummaryStatsBar
           summary={summary}
           activeFilter={activeFilter}
           onFilterChange={setActiveFilter}
         />
 
+        {/* Responsive Ledger Table (Desktop) & Stacked Cards (Mobile) */}
         <ResultsView
-          items={visibleItems}
+          items={filteredItems}
           totalCount={summary.total}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           activeFilter={activeFilter}
-          onlyFixable={onlyFixable}
-          onlyDuplicates={onlyDuplicates}
-          fixableCount={fixableCount}
-          duplicateCount={duplicateCount}
-          onToggleFixable={() => setOnlyFixable((prev) => !prev)}
-          onToggleDuplicates={() => setOnlyDuplicates((prev) => !prev)}
-          onResetFilters={handleResetFilters}
+          onResetFilters={() => {
+            setActiveFilter("all");
+            setSearchQuery("");
+          }}
           onExportCsv={handleExportCsv}
           onApplyFix={handleApplyFix}
         />
       </main>
 
+      {/* Bottom-Right Toast Notification */}
       {toastMessage && (
         <div
           role="status"

@@ -4,23 +4,6 @@ export type ListingStatus = "Listed" | "Unlisted" | "Not applicable";
 
 export type FilterKey = "all" | "valid" | "invalid" | "company" | "llp";
 
-export interface BatchViewFilters {
-  activeFilter: FilterKey;
-  searchQuery: string;
-  onlyFixable: boolean;
-  onlyDuplicates: boolean;
-}
-
-export type DiagnosticSegment =
-  | "length"
-  | "format"
-  | "listing"
-  | "nic"
-  | "state"
-  | "year"
-  | "companyType"
-  | "registration";
-
 export interface CinSegments {
   listingCode: string;
   nicCode: string;
@@ -31,22 +14,21 @@ export interface CinSegments {
 }
 
 export interface DiagnosticIssue {
-  segment: DiagnosticSegment;
+  segment:
+    | "length"
+    | "format"
+    | "listing"
+    | "nic"
+    | "state"
+    | "year"
+    | "companyType"
+    | "registration";
   message: string;
-}
-
-export interface FixFieldChange {
-  segment: DiagnosticSegment | "hyphen";
-  before: string;
-  after: string;
 }
 
 export interface SuggestedFix {
   value: string;
   reason: string;
-  confidence?: number;
-  autoApplicable?: boolean;
-  changes?: FixFieldChange[];
 }
 
 export interface ParsedIdentifier {

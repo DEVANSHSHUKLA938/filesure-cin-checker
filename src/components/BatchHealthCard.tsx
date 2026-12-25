@@ -51,7 +51,6 @@ interface BatchHealthCardProps {
   items: ParsedIdentifier[];
   onQuickAdd: (identifier: string) => void;
   onFixAll: () => void;
-  onInspectDuplicates?: () => void;
 }
 
 export function BatchHealthCard({
@@ -59,13 +58,13 @@ export function BatchHealthCard({
   items,
   onQuickAdd,
   onFixAll,
-  onInspectDuplicates,
 }: BatchHealthCardProps) {
   const hasData = summary.total > 0;
   const validPercent = hasData
     ? Math.round((summary.valid / summary.total) * 100)
     : 0;
 
+  // Animated circular SVG gauge dimensions
   const radius = 32;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset =
@@ -114,7 +113,7 @@ export function BatchHealthCard({
                 key={preset.value}
                 type="button"
                 onClick={() => onQuickAdd(preset.value)}
-                className="group flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-left transition-all hover:-translate-y-0.5 hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]/50 hover:shadow-xs"
+                className="group flex w-full items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-left transition-all hover:-translate-y-0.5 hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]/50 hover:shadow-xs cursor-pointer"
               >
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold text-[var(--ink-primary)]">
@@ -149,6 +148,7 @@ export function BatchHealthCard({
             </span>
           </div>
 
+          {/* Animated SVG Ring + Valid/Invalid Counts */}
           <div className="mt-3.5 flex items-center gap-4">
             <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
               <svg
@@ -174,10 +174,7 @@ export function BatchHealthCard({
                   strokeLinecap="round"
                   strokeDasharray={circumference}
                   strokeDashoffset={strokeDashoffset}
-                  style={{
-                    transition:
-                      "stroke-dashoffset 0.55s ease, stroke 0.3s ease",
-                  }}
+                  style={{ transition: "stroke-dashoffset 0.55s ease, stroke 0.3s ease" }}
                 />
               </svg>
               <span className="absolute font-mono text-base font-bold text-[var(--ink-primary)] tabular-nums">
@@ -208,11 +205,12 @@ export function BatchHealthCard({
             </div>
           </div>
 
+          {/* 1-Click Fix All Banner */}
           {summary.fixable > 0 && (
             <button
               type="button"
               onClick={onFixAll}
-              className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-teal-300 bg-[#0F4C5C] px-3 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#0B3B48]"
+              className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-teal-300 bg-[#0F4C5C] px-3 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#0B3B48] cursor-pointer"
             >
               <Wand2 className="h-3.5 w-3.5 text-teal-200" />
               <span>
@@ -222,6 +220,7 @@ export function BatchHealthCard({
             </button>
           )}
 
+          {/* Top States Mini Breakdown */}
           {topStates.length > 0 && (
             <div className="mt-3.5 border-t border-[var(--border-hairline)] pt-3">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
@@ -247,26 +246,14 @@ export function BatchHealthCard({
           )}
 
           {summary.duplicates > 0 && (
-            <button
-              type="button"
-              onClick={onInspectDuplicates}
-              disabled={!onInspectDuplicates}
-              className="mt-3 flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2.5 py-1.5 text-left text-[11px] font-medium text-[var(--warn-text)] transition-colors hover:brightness-98 disabled:cursor-default"
-            >
-              <span className="flex items-center gap-2">
-                <Layers className="h-3.5 w-3.5 shrink-0" />
-                <span>
-                  {summary.duplicates}{" "}
-                  {summary.duplicates === 1
-                    ? "duplicate line"
-                    : "duplicate lines"}{" "}
-                  flagged in table.
-                </span>
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--warn-text)]">
+              <Layers className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {summary.duplicates}{" "}
+                {summary.duplicates === 1 ? "duplicate line" : "duplicate lines"}{" "}
+                flagged in table.
               </span>
-              {onInspectDuplicates && (
-                <span className="font-semibold underline">Review</span>
-              )}
-            </button>
+            </div>
           )}
         </div>
       )}

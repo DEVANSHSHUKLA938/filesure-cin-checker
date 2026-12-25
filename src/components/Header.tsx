@@ -7,6 +7,7 @@ import {
   FileSearch2,
   Info,
   Lock,
+  Sparkles,
 } from "lucide-react";
 
 const CIN_PARTS = [
@@ -15,42 +16,42 @@ const CIN_PARTS = [
     chars: "1 char",
     label: "Listing Status",
     detail: "L = Listed on exchange, U = Unlisted",
-    tint: "bg-[var(--brand-soft)] text-[var(--brand-primary)] border-[var(--brand-border)]",
+    tint: "bg-[#EAF3F5] text-[#0F4C5C] border-[#B9D8E0]",
   },
   {
     code: "17110",
     chars: "5 digits",
     label: "NIC Industry",
     detail: "5-digit economic activity code (01–99)",
-    tint: "bg-[var(--bg-subtle)] text-[var(--ink-primary)] border-[var(--border-strong)]",
+    tint: "bg-[#F3F4F6] text-[#344054] border-[#D0D5DD]",
   },
   {
     code: "MH",
     chars: "2 letters",
     label: "ROC State",
     detail: "Official MCA state code (e.g. TG, UR, CT)",
-    tint: "bg-[var(--warn-bg)] text-[var(--warn-text)] border-[var(--warn-border)]",
+    tint: "bg-[#FEF6EE] text-[#93370D] border-[#F9DBAF]",
   },
   {
     code: "1973",
     chars: "4 digits",
     label: "Inc. Year",
     detail: "Year of incorporation (1850–present)",
-    tint: "bg-[var(--bg-subtle)] text-[var(--brand-primary)] border-[var(--brand-border)]",
+    tint: "bg-[#EEF4FF] text-[#1D4ED8] border-[#C7D7FE]",
   },
   {
     code: "PLC",
     chars: "3 letters",
     label: "Company Type",
     detail: "PTC, PLC, OPC, GOI, SGC, NPL, FTC, etc.",
-    tint: "bg-[var(--valid-bg)] text-[var(--valid-text)] border-[var(--valid-border)]",
+    tint: "bg-[#ECFDF3] text-[#14532D] border-[#ABEFC6]",
   },
   {
     code: "019786",
     chars: "6 digits",
     label: "ROC Reg. No.",
     detail: "Unique registration serial number",
-    tint: "bg-[var(--bg-subtle)] text-[var(--ink-secondary)] border-[var(--border-hairline)]",
+    tint: "bg-[#F4F3FF] text-[#4A1FB8] border-[#D9D6FE]",
   },
 ];
 
@@ -62,7 +63,7 @@ export function Header() {
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-teal-200">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-teal-300/25 bg-teal-400/15 text-teal-200 shadow-inner">
               <FileSearch2 className="h-5 w-5" />
             </div>
             <div>
@@ -70,31 +71,32 @@ export function Header() {
                 <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
                   CIN &amp; LLPIN Checker
                 </h1>
-                <span className="inline-flex items-center rounded border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-teal-100">
-                  MCA21 Spec
+                <span className="inline-flex items-center gap-1 rounded-full border border-teal-300/30 bg-teal-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-teal-100">
+                  <Sparkles className="h-3 w-3" />
+                  MCA21 Engine
                 </span>
               </div>
               <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-300 sm:text-sm">
-                Deterministic batch validation, segment diagnostics, and
-                reversible auto-fix for Indian companies &amp; LLPs.
+                Instant batch validation, character-level diagnostics, and
+                1-click typo auto-fix for Indian companies &amp; LLPs.
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="hidden items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-2 font-mono text-[11px] font-medium text-slate-200 md:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-2 text-[11px] font-medium text-slate-300 md:inline-flex">
               <Lock className="h-3.5 w-3.5 text-teal-300" />
-              Local-Only
+              100% Client-Side
             </span>
 
             <button
               type="button"
               onClick={() => setShowGuide((prev) => !prev)}
               aria-expanded={showGuide}
-              className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:border-teal-300/50 hover:bg-white/15"
+              className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-xs transition-all hover:border-teal-300/50 hover:bg-white/15 cursor-pointer"
             >
               <Info className="h-3.5 w-3.5 text-teal-300" />
-              <span>CIN &amp; LLPIN spec</span>
+              <span>How CIN &amp; LLPIN work</span>
               {showGuide ? (
                 <ChevronUp className="h-3.5 w-3.5 text-teal-200" />
               ) : (
@@ -105,12 +107,12 @@ export function Header() {
         </div>
 
         {showGuide && (
-          <div className="animate-slide-up mt-5 rounded-lg border border-white/15 bg-[var(--bg-surface)] p-4 text-[var(--ink-primary)] shadow-sm">
+          <div className="animate-slide-up mt-5 rounded-xl border border-white/15 bg-[var(--bg-surface)] p-4 text-[var(--ink-primary)] shadow-lg">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
                 21-Character CIN Statutory Structure
               </p>
-              <p className="font-mono text-xs text-[var(--ink-muted)] tabular-nums">
+              <p className="font-mono text-xs text-[var(--ink-muted)]">
                 Example: L 17110 MH 1973 PLC 019786
               </p>
             </div>
@@ -119,7 +121,7 @@ export function Header() {
               {CIN_PARTS.map((part) => (
                 <div
                   key={part.label}
-                  className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5"
+                  className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span
@@ -127,7 +129,7 @@ export function Header() {
                     >
                       {part.code}
                     </span>
-                    <span className="font-mono text-[10px] font-medium text-[var(--ink-muted)] tabular-nums">
+                    <span className="text-[10px] font-medium text-[var(--ink-muted)]">
                       {part.chars}
                     </span>
                   </div>

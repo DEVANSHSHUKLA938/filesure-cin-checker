@@ -11,14 +11,11 @@ import {
 import type {
   BatchSummary,
   DiagnosticIssue,
-  FixFieldChange,
   ParsedIdentifier,
   SuggestedFix,
 } from "./types";
 
-function getCurrentYear(): number {
-  return new Date().getFullYear();
-}
+const CURRENT_YEAR = new Date().getFullYear();
 
 function sanitizeLine(raw: string): {
   cleaned: string;
@@ -53,22 +50,6 @@ function looksLikeMultipleIds(cleaned: string): boolean {
   return false;
 }
 
-function buildLlpinFix(prefix: string, suffix: string): SuggestedFix | null {
-  if (!/^[A-Z]{3}$/.test(prefix)) return null;
-  if (!/^[0-9O]{4}$/.test(suffix) || !/O/.test(suffix)) return null;
-
-  const fixedDigits = suffix.replace(/O/g, "0");
-  if (fixedDigits === "0000" || fixedDigits === suffix) return null;
-
-  return {
-    value: `${prefix}-${fixedDigits}`,
-    reason: `${suffix} → ${fixedDigits}`,
-    confidence: 90,
-    autoApplicable: true,
-    changes: [{ segment: "registration", before: suffix, after: fixedDigits }],
-  };
-}
-
 function parseLlpin(
   rawInput: string,
   cleaned: string,
@@ -86,7 +67,6 @@ function parseLlpin(
 
   if (!looksLikeLlpin) return null;
 
-  const currentYear = getCurrentYear();
   const issues: DiagnosticIssue[] = [];
   const exactMatch = compact.match(/^([A-Z]{3})-?(\d{4})$/);
 
@@ -110,7 +90,7 @@ function parseLlpin(
     }
 
     return {
-      id: `L${lineNumber}-${normalized}`,
+      id: `${lineNumber}-${normalized}`,
       lineNumber,
       rawInput,
       normalized,
@@ -161,7 +141,16 @@ function parseLlpin(
             ? `LLPIN suffix '${suffix}' contains letter 'O' — expected 4 digits (0–9).`
             : `LLPIN suffix '${suffix || "(empty)"}' must be exactly 4 digits.`,
         });
-        suggestedFix = buildLlpinFix(prefix, suffix);
+
+        if (/^[A-Z]{3}$/.test(prefix) && /^[0-9O]{4}$/.test(suffix) && hasLetterO) {
+          const fixedDigits = suffix.replace(/O/g, "0");
+          if (fixedDigits !== "0000") {
+            suggestedFix = {
+              value: `${prefix}-${fixedDigits}`,
+              reason: `${suffix} → ${fixedDigits}`,
+            };
+          }
+        }
       }
     }
   } else {
@@ -171,10 +160,8 @@ function parseLlpin(
     });
   }
 
-  void currentYear;
-
   return {
-    id: `L${lineNumber}-${compact}`,
+    id: `${lineNumber}-${compact}`,
     lineNumber,
     rawInput,
     normalized: compact,
@@ -208,79 +195,68 @@ function buildCinSuggestedFix(segments: {
   companyTypeCode: string;
   registrationNumber: string;
 }): SuggestedFix | null {
-  const currentYear = getCurrentYear();
   const fixReasons: string[] = [];
-  const changes: FixFieldChange[] = [];
 
+  // 1. Listing
   let fixListing = segments.listingCode;
   if (fixListing === "1" || fixListing === "I") {
     fixListing = "L";
     fixReasons.push(`${segments.listingCode} → L`);
-    changes.push({ segment: "listing", before: segments.listingCode, after: "L" });
   }
   if (fixListing !== "L" && fixListing !== "U") return null;
 
+  // 2. NIC
   let fixNic = segments.nicCode;
   if (!/^\d{5}$/.test(fixNic) && /^[0-9O]{5}$/.test(fixNic)) {
     fixNic = fixNic.replace(/O/g, "0");
     fixReasons.push(`NIC ${segments.nicCode} → ${fixNic}`);
-    changes.push({ segment: "nic", before: segments.nicCode, after: fixNic });
   }
   if (!/^\d{5}$/.test(fixNic) || fixNic.startsWith("00")) return null;
 
+  // 3. State
   let fixState = segments.stateCode;
   if (!MCA_STATE_CODES[fixState] && COMMON_STATE_MISTAKES[fixState]) {
     fixState = COMMON_STATE_MISTAKES[fixState].correctCode;
     fixReasons.push(`${segments.stateCode} → ${fixState}`);
-    changes.push({ segment: "state", before: segments.stateCode, after: fixState });
   }
   if (!MCA_STATE_CODES[fixState]) return null;
 
+  // 4. Year
   let fixYear = segments.yearStr;
   if (!/^\d{4}$/.test(fixYear) && /^[0-9O]{4}$/.test(fixYear)) {
     fixYear = fixYear.replace(/O/g, "0");
     fixReasons.push(`${segments.yearStr} → ${fixYear}`);
-    changes.push({ segment: "year", before: segments.yearStr, after: fixYear });
   }
   if (!/^\d{4}$/.test(fixYear)) return null;
   const yearNum = Number(fixYear);
-  if (yearNum < MIN_INCORPORATION_YEAR || yearNum > currentYear) return null;
+  if (yearNum < MIN_INCORPORATION_YEAR || yearNum > CURRENT_YEAR) return null;
 
+  // 5. Company Type
   let fixType = segments.companyTypeCode;
   if (!MCA_COMPANY_TYPES[fixType] && AUTO_FIX_COMPANY_TYPES[fixType]) {
     fixType = AUTO_FIX_COMPANY_TYPES[fixType];
     fixReasons.push(`${segments.companyTypeCode} → ${fixType}`);
-    changes.push({ segment: "companyType", before: segments.companyTypeCode, after: fixType });
   }
   if (!MCA_COMPANY_TYPES[fixType]) return null;
 
+  // 6. Registration Number
   let fixReg = segments.registrationNumber;
   if (!/^\d{6}$/.test(fixReg) && /^[0-9O]{6}$/.test(fixReg)) {
     fixReg = fixReg.replace(/O/g, "0");
     fixReasons.push(`Reg ${segments.registrationNumber} → ${fixReg}`);
-    changes.push({
-      segment: "registration",
-      before: segments.registrationNumber,
-      after: fixReg,
-    });
   }
   if (!/^\d{6}$/.test(fixReg) || fixReg === "000000") return null;
 
+  // 7. Cross-field legal checks must also pass
   if (fixType === "OPC" && (yearNum < MIN_OPC_YEAR || fixListing === "L")) {
     return null;
   }
 
   if (fixReasons.length === 0) return null;
 
-  const hasStateAlias = changes.some((c) => c.segment === "state");
-  const confidence = hasStateAlias ? 92 : 96;
-
   return {
     value: `${fixListing}${fixNic}${fixState}${fixYear}${fixType}${fixReg}`,
     reason: fixReasons.join(", "),
-    confidence,
-    autoApplicable: true,
-    changes,
   };
 }
 
@@ -290,7 +266,6 @@ function parseCin(
   lineNumber: number,
   hadWrappingNoise: boolean
 ): ParsedIdentifier {
-  const currentYear = getCurrentYear();
   const issues: DiagnosticIssue[] = [];
   const notices: string[] = [];
 
@@ -308,7 +283,7 @@ function parseCin(
 
   if (looksLikeMultipleIds(cleaned) && !hadInternalSpaces) {
     return {
-      id: `L${lineNumber}-${cleaned.slice(0, 24)}`,
+      id: `${lineNumber}-${cleaned.slice(0, 24)}`,
       lineNumber,
       rawInput,
       normalized: cleaned,
@@ -348,7 +323,7 @@ function parseCin(
         : `${Math.abs(diff)} ${Math.abs(diff) === 1 ? "character" : "characters"} short`;
 
     return {
-      id: `L${lineNumber}-${candidate.slice(0, 24)}`,
+      id: `${lineNumber}-${candidate.slice(0, 24)}`,
       lineNumber,
       rawInput,
       normalized: candidate,
@@ -458,10 +433,10 @@ function parseCin(
     });
   } else {
     const parsedYear = Number(yearStr);
-    if (parsedYear > currentYear) {
+    if (parsedYear > CURRENT_YEAR) {
       issues.push({
         segment: "year",
-        message: `Incorporation year ${parsedYear} is in the future (cannot exceed ${currentYear}).`,
+        message: `Incorporation year ${parsedYear} is in the future (cannot exceed ${CURRENT_YEAR}).`,
       });
     } else if (parsedYear < MIN_INCORPORATION_YEAR) {
       issues.push({
@@ -551,7 +526,7 @@ function parseCin(
       : null;
 
   return {
-    id: `L${lineNumber}-${candidate}`,
+    id: `${lineNumber}-${candidate}`,
     lineNumber,
     rawInput,
     normalized: candidate,
@@ -563,7 +538,7 @@ function parseCin(
     incorporationYear,
     companyAge:
       incorporationYear !== null
-        ? Math.max(0, currentYear - incorporationYear)
+        ? Math.max(0, CURRENT_YEAR - incorporationYear)
         : null,
     companyTypeCode: companyTypeLabel ? companyTypeCode : null,
     companyTypeLabel,
@@ -589,26 +564,21 @@ function parseCin(
   };
 }
 
-export function parseSingleIdentifier(
-  rawLine: string,
-  lineNumber = 1
-): ParsedIdentifier | null {
-  if (rawLine.trim().length === 0) return null;
-  const { cleaned, hadWrappingNoise } = sanitizeLine(rawLine);
-  if (cleaned.length === 0) return null;
-
-  const llpResult = parseLlpin(rawLine.trim(), cleaned, lineNumber, hadWrappingNoise);
-  return llpResult ?? parseCin(rawLine.trim(), cleaned, lineNumber, hadWrappingNoise);
-}
-
 export function parseBatchInput(rawText: string): ParsedIdentifier[] {
   const rawLines = rawText.split(/\r?\n/);
   const results: ParsedIdentifier[] = [];
   const seenNormalized = new Map<string, number>();
 
   rawLines.forEach((rawLine, idx) => {
-    const parsed = parseSingleIdentifier(rawLine, idx + 1);
-    if (!parsed) return;
+    if (rawLine.trim().length === 0) return;
+
+    const lineNumber = idx + 1;
+    const { cleaned, hadWrappingNoise } = sanitizeLine(rawLine);
+    if (cleaned.length === 0) return;
+
+    const llpResult = parseLlpin(rawLine.trim(), cleaned, lineNumber, hadWrappingNoise);
+    const parsed =
+      llpResult ?? parseCin(rawLine.trim(), cleaned, lineNumber, hadWrappingNoise);
 
     const key = parsed.normalized;
     const firstSeen = seenNormalized.get(key);
@@ -616,7 +586,7 @@ export function parseBatchInput(rawText: string): ParsedIdentifier[] {
       parsed.isDuplicate = true;
       parsed.duplicateOfLine = firstSeen;
     } else {
-      seenNormalized.set(key, parsed.lineNumber);
+      seenNormalized.set(key, lineNumber);
     }
 
     results.push(parsed);
