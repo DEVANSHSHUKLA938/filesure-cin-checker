@@ -37,6 +37,7 @@ function extractIdentifiersFromText(raw: string, isCsv: boolean): string[] {
 
     if (cells.length === 0) return;
 
+    // Skip obvious CSV header row (e.g. "CIN,Company Name")
     if (
       idx === 0 &&
       /^(cin|llpin|cin\/llpin|identifier|registration|sr|s\.?no)/i.test(
@@ -47,6 +48,7 @@ function extractIdentifiersFromText(raw: string, isCsv: boolean): string[] {
       return;
     }
 
+    // Prefer a cell that looks like a CIN or LLPIN; otherwise fall back to first column
     const matchedCell =
       cells.find((c) => /^[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}$/i.test(c)) ??
       cells.find((c) => /^[A-Z]{3}-?\d{4}$/i.test(c)) ??
@@ -68,7 +70,6 @@ export function BatchInputPanel({
   hasOversizedLine,
 }: BatchInputPanelProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const dragDepthRef = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
 
   const handleFile = async (file: File) => {
@@ -89,23 +90,8 @@ export function BatchInputPanel({
     e.target.value = "";
   };
 
-  const handleDragEnter = (e: React.DragEvent<HTMLElement>) => {
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    dragDepthRef.current += 1;
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent<HTMLElement>) => {
-    e.preventDefault();
-    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
-    if (dragDepthRef.current === 0) {
-      setIsDragging(false);
-    }
-  };
-
-  const handleDrop = (e: React.DragEvent<HTMLElement>) => {
-    e.preventDefault();
-    dragDepthRef.current = 0;
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (file) {
@@ -116,11 +102,13 @@ export function BatchInputPanel({
   return (
     <section
       aria-label="Batch identifier input"
-      onDragEnter={handleDragEnter}
-      onDragOver={(e) => e.preventDefault()}
-      onDragLeave={handleDragLeave}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setIsDragging(true);
+      }}
+      onDragLeave={() => setIsDragging(false)}
       onDrop={handleDrop}
-      className={`card-elevated relative flex h-full min-w-0 flex-col justify-between rounded-xl border bg-[var(--bg-surface)] p-4 transition-all sm:p-5 ${
+      className={`card-elevated relative h-full rounded-xl border bg-[var(--bg-surface)] p-4 transition-all sm:p-5 ${
         isDragging
           ? "border-[var(--brand-primary)] ring-2 ring-[var(--brand-primary)]/20"
           : "border-[var(--border-hairline)]"
@@ -138,76 +126,74 @@ export function BatchInputPanel({
         </div>
       )}
 
-      <div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <label
-              htmlFor="cin-batch-input"
-              className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]"
-            >
-              <ClipboardList className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" />
-              <span>Paste CINs or LLPINs (one per line)</span>
-            </label>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
-              Paste from Excel, type directly, or drop a{" "}
-              <span className="font-medium text-[var(--ink-primary)]">
-                .csv / .txt
-              </span>{" "}
-              file. Quotes and trailing commas are cleaned automatically.
-            </p>
-          </div>
-
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".csv,.txt,text/csv,text/plain"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--bg-canvas)]"
-            >
-              <Upload className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
-              <span>Upload CSV/TXT</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onLoadSample}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--brand-border)] bg-[var(--brand-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-primary)] transition-colors hover:bg-[#DCECEF]"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Load sample batch</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onClear}
-              disabled={value.length === 0}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>Clear</span>
-            </button>
-          </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <label
+            htmlFor="cin-batch-input"
+            className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]"
+          >
+            <ClipboardList className="h-4 w-4 text-[var(--brand-primary)]" />
+            <span>Paste CINs or LLPINs (one per line)</span>
+          </label>
+          <p className="mt-1 text-xs text-[var(--ink-secondary)]">
+            Paste from Excel, type directly, or drop a{" "}
+            <span className="font-medium text-[var(--ink-primary)]">
+              .csv / .txt
+            </span>{" "}
+            file. Quotes and trailing commas are cleaned automatically.
+          </p>
         </div>
 
-        <div className="mt-3.5">
-          <textarea
-            id="cin-batch-input"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            rows={6}
-            spellCheck={false}
-            autoCapitalize="characters"
-            placeholder={`L17110MH1973PLC019786\nU62013MH2023PTC411571\nAAA-1234`}
-            className="w-full resize-y rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-3 font-mono text-sm leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 focus:border-[var(--brand-primary)] focus:bg-[var(--bg-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/15"
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,.txt,text/csv,text/plain"
+            onChange={handleFileChange}
+            className="hidden"
           />
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--bg-canvas)] cursor-pointer"
+          >
+            <Upload className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
+            <span>Upload CSV/TXT</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onLoadSample}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--brand-border)] bg-[var(--brand-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-primary)] transition-colors hover:bg-[#DCECEF] cursor-pointer"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Load sample batch</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onClear}
+            disabled={value.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>Clear</span>
+          </button>
         </div>
+      </div>
+
+      <div className="mt-3.5">
+        <textarea
+          id="cin-batch-input"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          rows={6}
+          spellCheck={false}
+          autoCapitalize="characters"
+          placeholder={`L17110MH1973PLC019786\nU62013MH2023PTC411571\nAAA-1234`}
+          className="w-full resize-y rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-3 font-mono text-sm leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 focus:border-[var(--brand-primary)] focus:bg-[var(--bg-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/15"
+        />
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">

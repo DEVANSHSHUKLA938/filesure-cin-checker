@@ -95,12 +95,12 @@ export function BatchHealthCard({
   return (
     <aside
       aria-label="Quick presets and batch health"
-      className="card-elevated flex h-full min-w-0 flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5"
+      className="card-elevated flex h-full flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5"
     >
       {!hasData ? (
-        <div className="min-w-0">
+        <div>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
-            <Zap className="h-3.5 w-3.5 shrink-0" />
+            <Zap className="h-3.5 w-3.5" />
             <span>Quick-Test Presets</span>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
@@ -114,7 +114,7 @@ export function BatchHealthCard({
                 key={preset.value}
                 type="button"
                 onClick={() => onQuickAdd(preset.value)}
-                className="group flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-left transition-all hover:-translate-y-0.5 hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]/50"
+                className="group flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-left transition-all hover:-translate-y-0.5 hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]/50 hover:shadow-xs"
               >
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold text-[var(--ink-primary)]">
@@ -125,7 +125,7 @@ export function BatchHealthCard({
                   </p>
                 </div>
                 <span
-                  className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`ml-2 shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                     preset.tone === "valid"
                       ? "border-[var(--brand-border)] bg-[var(--bg-surface)] text-[var(--brand-primary)]"
                       : "border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-text)]"
@@ -138,30 +138,35 @@ export function BatchHealthCard({
           </div>
         </div>
       ) : (
-        <div className="min-w-0">
-          <div className="flex items-center justify-between gap-2">
+        <div>
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
-              <ShieldCheck className="h-4 w-4 shrink-0" />
+              <ShieldCheck className="h-4 w-4" />
               <span>Batch Health</span>
             </div>
-            <span className="shrink-0 font-mono text-xs font-semibold text-[var(--ink-muted)] tabular-nums">
+            <span className="font-mono text-xs font-semibold text-[var(--ink-muted)] tabular-nums">
               {summary.valid}/{summary.total} passed
             </span>
           </div>
 
-          <div className="mt-3.5 flex items-center gap-3.5">
+          <div className="mt-3.5 flex items-center gap-4">
             <div
               className="relative flex h-20 w-20 shrink-0 items-center justify-center"
               style={{ width: 80, height: 80, minWidth: 80, minHeight: 80 }}
             >
               <svg
-                data-allow-scale="true"
                 width={80}
                 height={80}
                 viewBox="0 0 80 80"
                 aria-hidden="true"
-                className="block h-20 w-20 -rotate-90"
-                style={{ width: 80, height: 80, maxWidth: "none" }}
+                className="block -rotate-90"
+                style={{
+                  width: 80,
+                  height: 80,
+                  minWidth: 80,
+                  minHeight: 80,
+                  maxWidth: "none",
+                }}
               >
                 <circle
                   cx="40"
@@ -187,29 +192,26 @@ export function BatchHealthCard({
                   }}
                 />
               </svg>
-              <span
-                className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center font-mono text-base font-bold tabular-nums"
-                style={{ color: "#101828" }}
-              >
+              <span className="pointer-events-none absolute font-mono text-base font-bold text-[var(--ink-primary)] tabular-nums">
                 {validPercent}%
               </span>
             </div>
 
-            <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
-              <div className="min-w-0 rounded-lg border border-[var(--valid-border)] bg-[var(--valid-bg)]/60 p-2">
+            <div className="grid flex-1 grid-cols-2 gap-2">
+              <div className="rounded-lg border border-[var(--valid-border)] bg-[var(--valid-bg)]/60 p-2">
                 <div className="flex items-center gap-1 text-[11px] font-medium text-[var(--valid-text)]">
-                  <CheckCircle2 className="h-3 w-3 shrink-0" />
-                  <span className="truncate">Valid</span>
+                  <CheckCircle2 className="h-3 w-3" />
+                  <span>Valid</span>
                 </div>
                 <p className="mt-0.5 font-mono text-lg font-bold text-[var(--valid-text)] tabular-nums">
                   {summary.valid}
                 </p>
               </div>
 
-              <div className="min-w-0 rounded-lg border border-[var(--invalid-border)] bg-[var(--invalid-bg)]/60 p-2">
+              <div className="rounded-lg border border-[var(--invalid-border)] bg-[var(--invalid-bg)]/60 p-2">
                 <div className="flex items-center gap-1 text-[11px] font-medium text-[var(--invalid-text)]">
-                  <AlertCircle className="h-3 w-3 shrink-0" />
-                  <span className="truncate">Issues</span>
+                  <AlertCircle className="h-3 w-3" />
+                  <span>Issues</span>
                 </div>
                 <p className="mt-0.5 font-mono text-lg font-bold text-[var(--invalid-text)] tabular-nums">
                   {summary.invalid}
@@ -222,10 +224,10 @@ export function BatchHealthCard({
             <button
               type="button"
               onClick={onFixAll}
-              className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-teal-300 bg-[#0F4C5C] px-3 py-2 text-xs font-semibold text-white transition-all hover:bg-[#0B3B48]"
+              className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-teal-300 bg-[#0F4C5C] px-3 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#0B3B48]"
             >
-              <Wand2 className="h-3.5 w-3.5 shrink-0 text-teal-200" />
-              <span className="truncate">
+              <Wand2 className="h-3.5 w-3.5 text-teal-200" />
+              <span>
                 Auto-fix {summary.fixable}{" "}
                 {summary.fixable === 1 ? "typo" : "typos"} in 1 click
               </span>
@@ -235,19 +237,19 @@ export function BatchHealthCard({
           {topStates.length > 0 && (
             <div className="mt-3.5 border-t border-[var(--border-hairline)] pt-3">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-                <MapPin className="h-3 w-3 shrink-0 text-[var(--brand-primary)]" />
+                <MapPin className="h-3 w-3 text-[var(--brand-primary)]" />
                 <span>Top Valid States</span>
               </div>
               <div className="mt-2 space-y-1.5">
                 {topStates.map(([state, count]) => (
                   <div
                     key={state}
-                    className="flex items-center justify-between gap-2 text-xs"
+                    className="flex items-center justify-between text-xs"
                   >
                     <span className="truncate text-[var(--ink-secondary)]">
                       {state}
                     </span>
-                    <span className="shrink-0 rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--ink-primary)] tabular-nums">
+                    <span className="ml-2 rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--ink-primary)] tabular-nums">
                       {count}
                     </span>
                   </div>
@@ -261,11 +263,11 @@ export function BatchHealthCard({
               type="button"
               onClick={onInspectDuplicates}
               disabled={!onInspectDuplicates}
-              className="mt-3 flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2.5 py-1.5 text-left text-[11px] font-medium text-[var(--warn-text)] transition-colors hover:opacity-95 disabled:cursor-default"
+              className="mt-3 flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2.5 py-1.5 text-left text-[11px] font-medium text-[var(--warn-text)] transition-colors hover:brightness-98 disabled:cursor-default"
             >
-              <span className="flex min-w-0 items-center gap-2">
+              <span className="flex items-center gap-2">
                 <Layers className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">
+                <span>
                   {summary.duplicates}{" "}
                   {summary.duplicates === 1
                     ? "duplicate line"
@@ -274,9 +276,7 @@ export function BatchHealthCard({
                 </span>
               </span>
               {onInspectDuplicates && (
-                <span className="shrink-0 font-semibold underline">
-                  Review
-                </span>
+                <span className="font-semibold underline">Review</span>
               )}
             </button>
           )}
