@@ -563,12 +563,6 @@ export function ResultsView({
                           onClick={(e) => e.stopPropagation()}
                         >
                           <CinSegmentBadge item={item} />
-                          {item.isDuplicate && item.duplicateOfLine !== null && (
-                            <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--warn-text)]">
-                              <Layers className="h-2.5 w-2.5" />
-                              Duplicate of #{item.duplicateOfLine}
-                            </span>
-                          )}
                         </td>
 
                         <td className="max-w-xs px-4 py-3.5">
@@ -715,17 +709,9 @@ export function ResultsView({
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] font-medium text-[var(--ink-muted)] tabular-nums">
-                        Line #{item.lineNumber}
-                      </span>
-                      {item.isDuplicate && item.duplicateOfLine !== null && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--warn-border)] bg-[var(--warn-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--warn-text)]">
-                          <Layers className="h-2.5 w-2.5" />
-                          Duplicate of #{item.duplicateOfLine}
-                        </span>
-                      )}
-                    </div>
+                    <span className="font-mono text-[11px] font-medium text-[var(--ink-muted)] tabular-nums">
+                      Line #{item.lineNumber}
+                    </span>
                     {item.isValid ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-[var(--valid-border)] bg-[var(--valid-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--valid-text)]">
                         <CheckCircle2 className="h-3 w-3" />
