@@ -47,35 +47,36 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
 /* Subtle institutional ledger dot-grid canvas */
 .bg-ledger-canvas {
   background-color: var(--bg-canvas);
-  background-image: radial-gradient(rgba(15, 76, 92, 0.08) 1px, transparent 1px);
-  background-size: 20px 20px;
+  background-image: radial-gradient(rgba(15, 76, 92, 0.065) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
-/* Subtle architectural grid for the deep-teal fintech header */
+/* Flat architectural rule-grid header (no SaaS glow clutter) */
 .bg-header-grid {
   background-color: #0b2b36;
   background-image:
-    radial-gradient(circle at 18% 0%, rgba(45, 212, 191, 0.16), transparent 45%),
-    radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.12), transparent 40%),
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
-/* Crisp elevated card feel */
+/* Crisp hairline-first elevation */
 .card-elevated {
-  box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 6px 20px -6px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
 }
 
 @keyframes slideUpFade {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -84,5 +85,11 @@ body {
 }
 
 .animate-slide-up {
-  animation: slideUpFade 0.22s ease-out both;
+  animation: slideUpFade 0.18s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slide-up {
+    animation: none;
+  }
 }
